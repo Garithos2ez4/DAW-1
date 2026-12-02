@@ -1,0 +1,16 @@
+# Artefactos de compilación e IDE
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+.DS_Store
+
+# Exclusiones solicitadas (solo subir Backend + SQL)
+README.md
+**/README*.md
+Documentacion/
+GamerInventory.Web/Views/
+GamerInventory.Web/wwwroot/
+Database/Backup/
