@@ -16,13 +16,14 @@ GO
 /* ============================================================================
    1. TABLE-VALUED PARAMETER (TVP) PARA DETALLES DE DOCUMENTO
    ============================================================================ */
+-- Conservar el tipo existente y los procedimientos que lo utilizan.
 IF TYPE_ID(N'dbo.TVP_DetalleDocumento') IS NULL
 BEGIN
-    CREATE TYPE dbo.TVP_DetalleDocumento AS TABLE (
+    EXEC sys.sp_executesql N'CREATE TYPE dbo.TVP_DetalleDocumento AS TABLE (
         IdProducto    INT           NOT NULL,
         Cantidad      INT           NOT NULL,
         MontoUnitario DECIMAL(10,2) NOT NULL
-    );
+    );';
 END
 GO
 

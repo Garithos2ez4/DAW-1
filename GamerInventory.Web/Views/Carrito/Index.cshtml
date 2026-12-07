@@ -1,0 +1,150 @@
+@model CarritoCheckoutViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    ViewData["Title"] = "Carrito de compras";
+    Layout ??= "/Views/Carrito/_LayoutCarrito.cshtml";
+    var cultura = CultureInfo.GetCultureInfo("es-PE");
+    var tipoSeleccionado = Model.IdTipoDocumento;
+    if (ViewData.ModelState.TryGetValue(nameof(Model.IdTipoDocumento), out var estadoTipo) &&
+        int.TryParse(estadoTipo.AttemptedValue, out var idIntentado))
+    {
+        tipoSeleccionado = idIntentado;
+    }
+    var aplicaIGV = Model.TiposDocumento.Any(t => t.IdTipoDocumento == tipoSeleccionado && t.AplicaIGV);
+    var igv = aplicaIGV ? Math.Round(Model.SubTotal * 0.18m, 2, MidpointRounding.AwayFromZero) : 0m;
+    var maxMb = int.TryParse(Configuration["Uploads:MaxFileSizeMB"], out var limite) && limite > 0 ? limite : 5;
+}
+<link rel="stylesheet" href="@Url.Content("~/css/carrito.css")" />
+<div class="compras-modulo" data-compras-carrito
+     data-actualizar-url="@Url.Action("ActualizarCantidad", "Carrito")"
+     data-eliminar-url="@Url.Action("EliminarItem", "Carrito")"
+     data-vaciar-url="@Url.Action("Vaciar", "Carrito")"
+     data-subtotal="@Model.SubTotal.ToString(CultureInfo.InvariantCulture)">
+    <header class="compras-cabecera d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <p class="compras-etiqueta mb-1">GamerInventory / Ventas</p>
+            <h1 class="h2 mb-1">Carrito de compras</h1>
+            <p class="text-muted mb-0"><span data-compras-conteo>@Model.Items.Sum(x => x.Cantidad)</span> unidad(es) seleccionada(s)</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Carrito" asp-action="Catalogo">Seguir comprando</a>
+    </header>
+    <div data-compras-mensaje class="alert" role="status" aria-live="polite" hidden></div>
+    <div data-compras-vacio hidden="@(Model.Items.Count > 0)">
+        <div class="card card-body text-center py-5">
+            <h2 class="h5">Tu carrito está vacío</h2>
+            <p class="text-muted">Selecciona productos desde el catálogo para registrar una compra.</p>
+            <div><a class="btn btn-primary" asp-controller="Carrito" asp-action="Catalogo">Ir al catálogo</a></div>
+        </div>
+    </div>
+    @if (Model.Items.Count > 0)
+    {
+        <div data-compras-contenido>
+            <div class="card mb-4">
+                <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+                    <h2 class="h5 mb-0">Productos seleccionados</h2>
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-compras-vaciar>Vaciar carrito</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th scope="col">Producto</th><th scope="col">Precio unitario</th><th scope="col">Cantidad</th><th scope="col">Subtotal</th><th scope="col">Acción</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr data-compras-fila data-producto-id="@item.IdProducto">
+                                    <td><strong>@item.NombreProducto</strong><div class="small text-muted">@item.SKU · @item.Marca</div><div class="small text-muted">Stock: <span data-compras-stock>@item.StockDisponible</span></div></td>
+                                    <td class="text-nowrap">S/ @item.MontoUnitario.ToString("N2", cultura)</td>
+                                    <td>
+                                        <div class="d-flex gap-2 align-items-center">
+                                            <input type="number" class="form-control compras-cantidad" min="1" step="1" value="@item.Cantidad" data-compras-cantidad aria-label="Cantidad de @item.NombreProducto" />
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-compras-actualizar>Actualizar</button>
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap" data-compras-item-subtotal>S/ @item.SubTotal.ToString("N2", cultura)</td>
+                                    <td><button class="btn btn-sm btn-outline-danger" type="button" data-compras-eliminar aria-label="Quitar @item.NombreProducto">Quitar</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <form asp-controller="Carrito" asp-action="ConfirmarCompra" method="post" enctype="multipart/form-data" asp-antiforgery="true" data-compras-confirmar>
+                <div asp-validation-summary="All" class="text-danger compras-validacion" role="alert"></div>
+                <div class="row g-3 align-items-start">
+                    <div class="col-lg-8">
+                        <div class="card card-body">
+                            <h2 class="h5 mb-3">Datos del documento</h2>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="IdTipoDocumento" class="form-label"></label>
+                                    <select asp-for="IdTipoDocumento" class="form-select" required data-compras-tipo>
+                                        <option value="">Seleccione un tipo de documento</option>
+                                        @foreach (var tipo in Model.TiposDocumento)
+                                        {
+                                            <option value="@tipo.IdTipoDocumento" data-igv="@(tipo.AplicaIGV ? "1" : "0")">@tipo.Nombre (@tipo.Codigo)</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdTipoDocumento" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="FechaEmision" class="form-label"></label>
+                                    <input asp-for="FechaEmision" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" required />
+                                    <span asp-validation-for="FechaEmision" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Serie" class="form-label"></label>
+                                    <input asp-for="Serie" class="form-control" maxlength="10" required />
+                                    <span asp-validation-for="Serie" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-8">
+                                    <label asp-for="Numero" class="form-label"></label>
+                                    <input asp-for="Numero" class="form-control" maxlength="20" required />
+                                    <span asp-validation-for="Numero" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="RucDni" class="form-label"></label>
+                                    <input asp-for="RucDni" class="form-control" maxlength="15" required />
+                                    <span asp-validation-for="RucDni" class="text-danger"></span>
+                                </div>
+                                <div class="col-md-8">
+                                    <label asp-for="RazonSocial" class="form-label"></label>
+                                    <input asp-for="RazonSocial" class="form-control" maxlength="150" required />
+                                    <span asp-validation-for="RazonSocial" class="text-danger"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Motivo" class="form-label"></label>
+                                    <input asp-for="Motivo" class="form-control" maxlength="50" required />
+                                    <span asp-validation-for="Motivo" class="text-danger"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="ArchivoComprobante" class="form-label"></label>
+                                    <input asp-for="ArchivoComprobante" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" data-compras-archivo data-max-bytes="@((long)maxMb * 1024 * 1024)" aria-describedby="ayuda-archivo" />
+                                    <div id="ayuda-archivo" class="form-text">PDF, JPG o PNG. Máximo @maxMb MB.</div>
+                                    <span asp-validation-for="ArchivoComprobante" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card card-body compras-resumen">
+                            <h2 class="h5 mb-3">Resumen de compra</h2>
+                            <div class="d-flex justify-content-between gap-2 mb-2"><span>Subtotal</span><strong data-compras-subtotal>S/ @Model.SubTotal.ToString("N2", cultura)</strong></div>
+                            <div class="d-flex justify-content-between gap-2 mb-2"><span>IGV</span><span data-compras-igv>S/ @igv.ToString("N2", cultura)</span></div>
+                            <hr />
+                            <div class="d-flex justify-content-between gap-2 mb-3"><strong>Total estimado</strong><strong class="h5 mb-0" data-compras-total>S/ @((Model.SubTotal + igv).ToString("N2", cultura))</strong></div>
+                            <p class="small text-muted">El impuesto depende del tipo de documento. El servidor valida el stock y calcula el total definitivo al registrar la operación.</p>
+                            @if (Model.TiposDocumento.Count == 0)
+                            {
+                                <div class="alert alert-warning small">No hay tipos de documento activos. Comunícate con el administrador.</div>
+                            }
+                            <button class="btn btn-primary w-100" type="submit" data-compras-finalizar disabled="@(Model.TiposDocumento.Count == 0)">Confirmar compra</button>
+                            <p class="small text-muted mt-2 mb-0">Al confirmar se registrará el egreso y se descontarán las existencias.</p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    }
+    <noscript><div class="alert alert-warning mt-3">Activa JavaScript para modificar las cantidades y recalcular los totales.</div></noscript>
+</div>
+<script src="@Url.Content("~/js/compras.js")" defer></script>
+<script src="@Url.Content("~/js/carrito.js")" defer></script>

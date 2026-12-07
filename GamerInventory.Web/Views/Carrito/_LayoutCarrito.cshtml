@@ -1,0 +1,33 @@
+@* Layout de respaldo exclusivo del módulo. Se usa solo si aún no existe un Layout asignado. *@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - GamerInventory</title>
+    <link rel="stylesheet" href="@Url.Content("~/compras/lib/bootstrap.min.css")" />
+</head>
+<body class="bg-light">
+    <header class="bg-dark text-white">
+        <nav class="container py-3 d-flex flex-wrap align-items-center gap-3" aria-label="Navegación del módulo">
+            <span class="fw-bold me-auto">GamerInventory</span>
+            @if (User.IsInRole("Administrador") || User.IsInRole("Vendedor") || User.IsInRole("Cliente"))
+            {
+                <a class="text-white" href="@Url.Action("Catalogo", "Carrito")">Catálogo</a>
+                <a class="text-white" href="@Url.Action("Index", "Carrito")">Carrito</a>
+            }
+            @if (!User.IsInRole("Cliente"))
+            {
+                <a class="text-white" href="@Url.Action("Index", "Home")">Inicio</a>
+            }
+            <span class="small">@User.Identity?.Name</span>
+            <form action="@Url.Action("Logout", "Account")" method="post" asp-antiforgery="false">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-sm btn-outline-light" type="submit">Cerrar sesión</button>
+            </form>
+        </nav>
+    </header>
+    <main class="container py-4">@RenderBody()</main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

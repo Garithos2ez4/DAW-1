@@ -36,7 +36,7 @@ public class CarritoController : Controller
     {
         ViewBag.Texto = texto;
         ViewBag.IdCategoria = idCategoria;
-        ViewBag.Categorias = await _catalogoRepo.ListarCategoriasAsync();
+        ViewBag.Categorias = (await _catalogoRepo.ListarCategoriasAsync()).Where(c => c.Estado).ToList();
 
         var productos = await _productoRepo.ListarAsync(texto, idCategoria, true);
         return View(productos);
@@ -52,17 +52,19 @@ public class CarritoController : Controller
             TiposDocumento = await _catalogoRepo.ListarTiposDocumentoAsync(true),
             FechaEmision = DateTime.Today,
             Serie = "B001",
-            Numero = DateTime.Now.ToString("MMddHHmm"),
+            Numero = DateTime.Now.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture)
+                     + Random.Shared.Next(1000).ToString("D3", System.Globalization.CultureInfo.InvariantCulture),
             RazonSocial = User.Identity?.Name ?? string.Empty
         };
         return View(vm);
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AgregarItem(int idProducto, int cantidad = 1)
     {
-        if (cantidad <= 0)
-            return Json(new { ok = false, mensaje = "La cantidad debe ser mayor a cero." });
+        if (!ModelState.IsValid || idProducto <= 0 || cantidad <= 0)
+            return Json(new { ok = false, mensaje = "Selecciona un producto y una cantidad entera mayor a cero." });
 
         var producto = await _productoRepo.ObtenerPorIdAsync(idProducto);
         if (producto == null || !producto.Estado)
@@ -73,7 +75,7 @@ public class CarritoController : Controller
 
         var carrito = ObtenerCarrito();
         var existente = carrito.FirstOrDefault(x => x.IdProducto == idProducto);
-        var nuevaCantidad = (existente?.Cantidad ?? 0) + cantidad;
+        var nuevaCantidad = (long)(existente?.Cantidad ?? 0) + cantidad;
 
         if (nuevaCantidad > producto.StockActual)
         {
@@ -100,7 +102,7 @@ public class CarritoController : Controller
         }
         else
         {
-            existente.Cantidad = nuevaCantidad;
+            existente.Cantidad = (int)nuevaCantidad;
             existente.StockDisponible = producto.StockActual;
             existente.MontoUnitario = producto.PrecioVenta;
         }
@@ -117,8 +119,12 @@ public class CarritoController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ActualizarCantidad(int idProducto, int cantidad)
     {
+        if (!ModelState.IsValid || idProducto <= 0 || cantidad < 0)
+            return Json(new { ok = false, mensaje = "La cantidad ingresada no es válida." });
+
         var carrito = ObtenerCarrito();
         var item = carrito.FirstOrDefault(x => x.IdProducto == idProducto);
         if (item == null)
@@ -139,9 +145,9 @@ public class CarritoController : Controller
         }
 
         var producto = await _productoRepo.ObtenerPorIdAsync(idProducto);
-        if (producto == null || cantidad > producto.StockActual)
+        if (producto == null || !producto.Estado || cantidad > producto.StockActual)
         {
-            var disp = producto?.StockActual ?? 0;
+            var disp = producto?.Estado == true ? producto.StockActual : 0;
             return Json(new { ok = false, mensaje = $"Stock máximo disponible: {disp}." });
         }
 
@@ -155,13 +161,18 @@ public class CarritoController : Controller
             eliminado = false,
             totalItems = carrito.Sum(x => x.Cantidad),
             itemSubTotal = item.SubTotal,
+            stockDisponible = item.StockDisponible,
             subTotal = carrito.Sum(x => x.SubTotal)
         });
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult EliminarItem(int idProducto)
     {
+        if (!ModelState.IsValid || idProducto <= 0)
+            return Json(new { ok = false, mensaje = "El producto seleccionado no es válido." });
+
         var carrito = ObtenerCarrito();
         carrito.RemoveAll(x => x.IdProducto == idProducto);
         GuardarCarrito(carrito);
@@ -175,6 +186,7 @@ public class CarritoController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult Vaciar()
     {
         HttpContext.Session.Remove(SessionKey);
@@ -199,12 +211,22 @@ public class CarritoController : Controller
             return RedirectToAction(nameof(Catalogo));
         }
 
+        if (model.IdTipoDocumento > 0)
+        {
+            var tipo = await _catalogoRepo.ObtenerTipoDocumentoPorIdAsync(model.IdTipoDocumento);
+            if (tipo == null || !tipo.Estado)
+                ModelState.AddModelError(nameof(model.IdTipoDocumento), "Seleccione un tipo de documento activo.");
+        }
+
         if (!ModelState.IsValid)
         {
             model.Items = carrito;
             model.TiposDocumento = await _catalogoRepo.ListarTiposDocumentoAsync(true);
             return View(nameof(Index), model);
         }
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idUsuario) || idUsuario <= 0)
+            return Forbid();
 
         try
         {
@@ -222,7 +244,6 @@ public class CarritoController : Controller
                 MontoUnitario = x.MontoUnitario
             }).ToList();
 
-            var idUsuario = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var idDocumento = await _transaccionRepo.RegistrarEgresoCarritoConDocumentoAsync(
                 model.IdTipoDocumento,
                 model.Serie,
