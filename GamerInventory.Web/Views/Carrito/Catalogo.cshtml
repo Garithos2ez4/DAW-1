@@ -1,0 +1,100 @@
+@model IEnumerable<Producto>
+@{
+    ViewData["Title"] = "Catálogo de productos";
+    Layout ??= "/Views/Carrito/_LayoutCarrito.cshtml";
+    var categorias = ViewBag.Categorias as IEnumerable<Categoria> ?? Array.Empty<Categoria>();
+    int? categoriaSeleccionada = ViewBag.IdCategoria;
+    string? texto = ViewBag.Texto;
+    var productos = Model.ToList();
+    var cultura = CultureInfo.GetCultureInfo("es-PE");
+}
+<link rel="stylesheet" href="@Url.Content("~/css/carrito.css")" />
+<div class="compras-modulo" data-compras-catalogo data-agregar-url="@Url.Action("AgregarItem", "Carrito")"
+     data-conteo-url="@Url.Action("ObtenerConteo", "Carrito")">
+    @Html.AntiForgeryToken()
+    <header class="compras-cabecera d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <p class="compras-etiqueta mb-1">GamerInventory / Ventas</p>
+            <h1 class="h2 mb-1">Catálogo de productos</h1>
+            <p class="text-muted mb-0">Consulta la disponibilidad y selecciona los productos que necesitas.</p>
+        </div>
+        <a class="btn btn-primary" asp-controller="Carrito" asp-action="Index">
+            Ver carrito <span class="badge bg-light text-dark ms-1" data-compras-conteo aria-live="polite">…</span>
+        </a>
+    </header>
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-warning" role="alert">@error</div>
+    }
+    <div data-compras-mensaje class="alert" role="status" aria-live="polite" hidden></div>
+    <form asp-action="Catalogo" asp-controller="Carrito" method="get" class="card card-body mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="texto">Buscar producto</label>
+                <input class="form-control" type="search" id="texto" name="texto" value="@texto" placeholder="Nombre, SKU o marca" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="idCategoria">Categoría</label>
+                <select class="form-select" id="idCategoria" name="idCategoria">
+                    <option value="">Todas las categorías</option>
+                    @foreach (var categoria in categorias)
+                    {
+                        <option value="@categoria.IdCategoria" selected="@(categoriaSeleccionada == categoria.IdCategoria)">@categoria.Nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-grid gap-2">
+                <button class="btn btn-primary" type="submit">Buscar</button>
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="Carrito" asp-action="Catalogo">Limpiar filtros</a>
+            </div>
+        </div>
+    </form>
+    <p class="text-muted mb-3">@productos.Count producto(s) encontrado(s)</p>
+    @if (productos.Count == 0)
+    {
+        <div class="alert alert-info">No se encontraron productos con los filtros seleccionados.</div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            @foreach (var producto in productos)
+            {
+                var disponible = producto.StockActual > 0;
+                <div class="col">
+                    <article class="card h-100 compras-producto">
+                        <div class="compras-imagen">
+                            <span class="compras-imagen-texto" aria-hidden="true">@producto.NombreCategoria</span>
+                            @if (!string.IsNullOrWhiteSpace(producto.ImagenUrl) && Url.IsLocalUrl(producto.ImagenUrl))
+                            {
+                                <img src="@Url.Content(producto.ImagenUrl)" alt="@producto.Nombre" loading="lazy" data-compras-imagen />
+                            }
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <p class="small text-muted mb-1">@producto.NombreCategoria · @producto.SKU</p>
+                            <h2 class="h5 mb-2">@producto.Nombre</h2>
+                            <p class="small text-muted mb-2">@producto.Marca</p>
+                            @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
+                            {
+                                <p class="small mb-3">@producto.Descripcion</p>
+                            }
+                            <div class="mt-auto">
+                                <p class="h5 mb-2">S/ @producto.PrecioVenta.ToString("N2", cultura)</p>
+                                <span class="badge @(disponible ? "bg-success" : "bg-secondary")">@(disponible ? $"Stock: {producto.StockActual}" : "Agotado")</span>
+                                <form class="mt-3" data-compras-agregar data-producto-id="@producto.IdProducto">
+                                    <label for="cantidad-@producto.IdProducto" class="form-label small">Cantidad</label>
+                                    <div class="d-flex gap-2">
+                                        <input class="form-control compras-cantidad" id="cantidad-@producto.IdProducto" name="cantidad" type="number" value="1" min="1" max="@producto.StockActual" step="1" required disabled="@(!disponible)" />
+                                        <button class="btn btn-primary flex-grow-1" type="submit" disabled="@(!disponible)">Agregar al carrito</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+    <noscript><div class="alert alert-warning mt-3">Activa JavaScript para agregar productos al carrito.</div></noscript>
+</div>
+<script src="@Url.Content("~/js/compras.js")" defer></script>
+<script src="@Url.Content("~/js/catalogo.js")" defer></script>

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using GamerInventory.Web.Models.Entities;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace GamerInventory.Web.Models.ViewModels;
 
@@ -19,10 +20,12 @@ public class CarritoItemViewModel
 
 public class CarritoCheckoutViewModel
 {
+    [BindNever]
     public List<CarritoItemViewModel> Items { get; set; } = [];
+    [BindNever]
     public List<TipoDocumento> TiposDocumento { get; set; } = [];
 
-    [Required(ErrorMessage = "Seleccione el tipo de documento.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccione el tipo de documento.")]
     [Display(Name = "Tipo de Documento")]
     public int IdTipoDocumento { get; set; }
 

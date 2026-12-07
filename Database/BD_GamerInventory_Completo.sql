@@ -223,29 +223,43 @@ GO
 /* ============================================================================
    5. ÍNDICES PARA REPORTES Y CONSULTAS FRECUENTES
    ============================================================================ */
+-- Crear solo los índices faltantes. SQL dinámico evita diagnósticos de
+-- creación duplicada en el editor cuando el índice ya existe.
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Producto_IdCategoria' AND object_id = OBJECT_ID(N'dbo.Producto'))
-    CREATE NONCLUSTERED INDEX IX_Producto_IdCategoria ON dbo.Producto (IdCategoria) INCLUDE (Nombre, Marca, PrecioVenta, Estado);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_Producto_IdCategoria ON dbo.Producto (IdCategoria) INCLUDE (Nombre, Marca, PrecioVenta, Estado);';
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Documento_FechaEmision' AND object_id = OBJECT_ID(N'dbo.Documento'))
-    CREATE NONCLUSTERED INDEX IX_Documento_FechaEmision ON dbo.Documento (FechaEmision DESC) INCLUDE (IdTipoDocumento, TipoOperacion, Serie, Numero, MontoTotal, Estado);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_Documento_FechaEmision ON dbo.Documento (FechaEmision DESC) INCLUDE (IdTipoDocumento, TipoOperacion, Serie, Numero, MontoTotal, Estado);';
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Documento_IdTipoDocumento' AND object_id = OBJECT_ID(N'dbo.Documento'))
-    CREATE NONCLUSTERED INDEX IX_Documento_IdTipoDocumento ON dbo.Documento (IdTipoDocumento, TipoOperacion);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_Documento_IdTipoDocumento ON dbo.Documento (IdTipoDocumento, TipoOperacion);';
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DetalleDocumento_IdDocumento' AND object_id = OBJECT_ID(N'dbo.DetalleDocumento'))
-    CREATE NONCLUSTERED INDEX IX_DetalleDocumento_IdDocumento ON dbo.DetalleDocumento (IdDocumento) INCLUDE (IdProducto, Cantidad, MontoUnitario, SubTotal);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_DetalleDocumento_IdDocumento ON dbo.DetalleDocumento (IdDocumento) INCLUDE (IdProducto, Cantidad, MontoUnitario, SubTotal);';
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_RegistroProducto_FechaIngreso' AND object_id = OBJECT_ID(N'dbo.RegistroProducto'))
-    CREATE NONCLUSTERED INDEX IX_RegistroProducto_FechaIngreso ON dbo.RegistroProducto (FechaIngreso DESC) INCLUDE (IdProducto, IdDocumento, CantidadIngresada, CostoUnitario);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_RegistroProducto_FechaIngreso ON dbo.RegistroProducto (FechaIngreso DESC) INCLUDE (IdProducto, IdDocumento, CantidadIngresada, CostoUnitario);';
+END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Egresos_FechaEgreso' AND object_id = OBJECT_ID(N'dbo.Egresos'))
-    CREATE NONCLUSTERED INDEX IX_Egresos_FechaEgreso ON dbo.Egresos (FechaEgreso DESC) INCLUDE (IdProducto, IdDocumento, CantidadSalida, PrecioUnitario, Motivo);
+BEGIN
+    EXEC sys.sp_executesql N'CREATE NONCLUSTERED INDEX IX_Egresos_FechaEgreso ON dbo.Egresos (FechaEgreso DESC) INCLUDE (IdProducto, IdDocumento, CantidadSalida, PrecioUnitario, Motivo);';
+END
 GO
 
 PRINT N'01_Schema.sql ejecutado correctamente.';
@@ -1043,13 +1057,14 @@ GO
 /* ============================================================================
    1. TABLE-VALUED PARAMETER (TVP) PARA DETALLES DE DOCUMENTO
    ============================================================================ */
+-- Conservar el tipo existente y los procedimientos que lo utilizan.
 IF TYPE_ID(N'dbo.TVP_DetalleDocumento') IS NULL
 BEGIN
-    CREATE TYPE dbo.TVP_DetalleDocumento AS TABLE (
+    EXEC sys.sp_executesql N'CREATE TYPE dbo.TVP_DetalleDocumento AS TABLE (
         IdProducto    INT           NOT NULL,
         Cantidad      INT           NOT NULL,
         MontoUnitario DECIMAL(10,2) NOT NULL
-    );
+    );';
 END
 GO
 
