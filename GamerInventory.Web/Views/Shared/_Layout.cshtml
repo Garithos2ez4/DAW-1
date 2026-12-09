@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - GamerInventory</title>
+    <link rel="stylesheet" href="@Url.Content("~/compras/lib/bootstrap.min.css")" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+    <header class="bg-dark text-white shadow-sm">
+        <nav class="container py-3 d-flex flex-wrap align-items-center gap-3" aria-label="Navegación principal">
+            <a class="text-white text-decoration-none fw-bold fs-5 me-auto" asp-controller="Home" asp-action="Index">
+                GamerInventory
+            </a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @if (!User.IsInRole("Cliente"))
+                {
+                    <a class="text-white text-decoration-none" asp-controller="Home" asp-action="Index">Inicio</a>
+                }
+
+                @if (User.IsInRole("Administrador") || User.IsInRole("Vendedor") || User.IsInRole("Cliente"))
+                {
+                    <a class="text-white text-decoration-none" asp-controller="Carrito" asp-action="Catalogo">Catálogo</a>
+                    <a class="text-white text-decoration-none" asp-controller="Carrito" asp-action="Index">Carrito</a>
+                }
+
+                <span class="small text-secondary d-none d-md-inline">|</span>
+                <span class="small text-light">@User.Identity.Name</span>
+
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-light">Cerrar sesión</button>
+                </form>
+            }
+        </nav>
+    </header>
+
+    <main class="container py-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="border-top bg-white py-3 mt-auto">
+        <div class="container text-center text-muted small">
+            GamerInventory &copy; @DateTime.Now.Year
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

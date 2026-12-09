@@ -1,0 +1,22 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <h1 class="h4 text-danger mb-2">Ocurrió un error al procesar la solicitud</h1>
+        <p class="text-muted mb-3">
+            Intenta nuevamente en unos momentos. Si el problema continúa, comunícate con el administrador.
+        </p>
+
+        @if (Model.ShowRequestId)
+        {
+            <p class="small text-muted mb-3">
+                <strong>ID de solicitud:</strong> <code>@Model.RequestId</code>
+            </p>
+        }
+
+        <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="Index">Volver al inicio</a>
+    </div>
+</div>
