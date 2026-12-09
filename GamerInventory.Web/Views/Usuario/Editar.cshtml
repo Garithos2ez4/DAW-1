@@ -1,0 +1,79 @@
+@model UsuarioFormViewModel
+@{
+    ViewData["Title"] = "Editar usuario";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Editar usuario</h1>
+        <p class="text-muted mb-0">Actualiza los datos o cambia el rol asignado a la cuenta.</p>
+    </div>
+
+    <a asp-controller="Usuario" asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<div class="card border-0 shadow-sm form-contenedor">
+    <div class="card-body p-4">
+        <form asp-controller="Usuario" asp-action="Editar" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="IdUsuario" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Nombres" class="form-label"></label>
+                    <input asp-for="Nombres" class="form-control" maxlength="80" />
+                    <span asp-validation-for="Nombres" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Apellidos" class="form-label"></label>
+                    <input asp-for="Apellidos" class="form-control" maxlength="80" />
+                    <span asp-validation-for="Apellidos" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Correo electrónico</label>
+                    <input asp-for="Email" type="email" class="form-control" maxlength="120" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="IdRol" class="form-label"></label>
+                    <select asp-for="IdRol" class="form-select">
+                        <option value="">-- Seleccione un rol --</option>
+                        @foreach (var rol in Model.Roles)
+                        {
+                            <option value="@rol.IdRol">@rol.Nombre</option>
+                        }
+                    </select>
+                    <span asp-validation-for="IdRol" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label">Nueva contraseña (opcional)</label>
+                    <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                    <div class="form-text">Déjalo vacío si no deseas cambiar la contraseña actual.</div>
+                </div>
+
+                <div class="col-md-6 d-flex align-items-center pt-md-4">
+                    <div class="form-check">
+                        <input asp-for="Estado" class="form-check-input" />
+                        <label asp-for="Estado" class="form-check-label">Usuario activo</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-controller="Usuario" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>

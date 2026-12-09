@@ -1,0 +1,61 @@
+@model TipoDocumento
+@{
+    ViewData["Title"] = "Editar tipo de documento";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Editar tipo de documento</h1>
+        <p class="text-muted mb-0">Modifica los datos del comprobante seleccionado.</p>
+    </div>
+
+    <a asp-controller="TipoDocumento" asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<div class="card border-0 shadow-sm form-contenedor">
+    <div class="card-body p-4">
+        <form asp-controller="TipoDocumento" asp-action="Editar" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="IdTipoDocumento" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Codigo" class="form-label">Código</label>
+                    <input asp-for="Codigo" class="form-control text-uppercase" maxlength="10" />
+                    <span asp-validation-for="Codigo" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-8">
+                    <label asp-for="Nombre" class="form-label"></label>
+                    <input asp-for="Nombre" class="form-control" maxlength="60" />
+                    <span asp-validation-for="Nombre" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input asp-for="AplicaIGV" class="form-check-input" />
+                        <label asp-for="AplicaIGV" class="form-check-label"></label>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input asp-for="Estado" class="form-check-input" />
+                        <label asp-for="Estado" class="form-check-label">Activo</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a asp-controller="TipoDocumento" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>

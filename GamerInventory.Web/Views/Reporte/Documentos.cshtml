@@ -1,0 +1,199 @@
+@model ReporteDocumentosVM
+@{
+    ViewData["Title"] = "Reporte de documentos";
+    var cultura = CultureInfo.GetCultureInfo("es-PE");
+    var pag = Model.Resultado;
+    var fInicio = Model.FechaInicio?.ToString("yyyy-MM-dd");
+    var fFin = Model.FechaFin?.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Reporte de documentos</h1>
+        <p class="text-muted mb-0">Consulta de facturas, boletas y guías por fecha y tipo de operación.</p>
+    </div>
+
+    <ul class="nav nav-pills subnav-reportes">
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Inventario">Inventario</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" asp-controller="Reporte" asp-action="Documentos">Documentos</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Kardex">Kardex</a>
+        </li>
+    </ul>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-controller="Reporte" asp-action="Documentos" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="idTipoDocumento" class="form-label">Tipo de documento</label>
+                <select id="idTipoDocumento" name="idTipoDocumento" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var td in Model.TiposDocumento)
+                    {
+                        <option value="@td.IdTipoDocumento" selected="@(Model.IdTipoDocumento == td.IdTipoDocumento)">
+                            @td.Codigo - @td.Nombre
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="tipoOperacion" class="form-label">Operación</label>
+                <select id="tipoOperacion" name="tipoOperacion" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="INGRESO" selected="@(Model.TipoOperacion == "INGRESO")">Ingreso</option>
+                    <option value="EGRESO" selected="@(Model.TipoOperacion == "EGRESO")">Egreso / Venta</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="fechaInicio" class="form-label">Desde</label>
+                <input type="date" id="fechaInicio" name="fechaInicio" value="@fInicio" class="form-control" />
+            </div>
+
+            <div class="col-md-2">
+                <label for="fechaFin" class="form-label">Hasta</label>
+                <input type="date" id="fechaFin" name="fechaFin" value="@fFin" class="form-control" />
+            </div>
+
+            <div class="col-md-3">
+                <label for="serieNumero" class="form-label">Serie, RUC/DNI o Razón social</label>
+                <input type="text" id="serieNumero" name="serieNumero" value="@Model.SerieNumero"
+                       class="form-control" placeholder="Ej. F001, 2060..." />
+            </div>
+
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <a asp-controller="Reporte" asp-action="Documentos" class="btn btn-outline-secondary">Limpiar</a>
+                <button type="submit" class="btn btn-primary">Buscar documentos</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <span class="fw-semibold">Documentos encontrados: @pag.TotalRegistros</span>
+        <small class="text-muted">Página @pag.PageNumber de @pag.TotalPaginas</small>
+    </div>
+
+    @if (pag.Items.Count == 0)
+    {
+        <div class="card-body text-center text-muted py-5">
+            No hay documentos que coincidan con la búsqueda.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-gestion">
+                <thead class="table-light">
+                    <tr>
+                        <th>Comprobante</th>
+                        <th>Operación</th>
+                        <th>Fecha</th>
+                        <th>Cliente / Proveedor</th>
+                        <th class="text-center">Ítems</th>
+                        <th class="text-end">Total</th>
+                        <th>Registrado por</th>
+                        <th class="text-end">Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var doc in pag.Items)
+                    {
+                        var esIngreso = string.Equals(doc.TipoOperacion, "INGRESO", StringComparison.OrdinalIgnoreCase);
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@doc.NumeroCompleto</div>
+                                <small class="text-muted">@doc.NombreTipoDocumento</small>
+                            </td>
+                            <td>
+                                <span class="badge @(esIngreso ? "bg-success" : "bg-primary")">@doc.TipoOperacion</span>
+                            </td>
+                            <td>@doc.FechaEmision.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div>@doc.RazonSocial</div>
+                                <small class="text-muted">@doc.RucDni</small>
+                            </td>
+                            <td class="text-center">@doc.TotalItems</td>
+                            <td class="text-end fw-semibold">@doc.MontoTotal.ToString("C", cultura)</td>
+                            <td><small>@doc.NombreUsuario</small></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   asp-controller="Documento"
+                                   asp-action="Detalle"
+                                   asp-route-id="@doc.IdDocumento">
+                                    Ver
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (pag.TotalPaginas > 1)
+        {
+            <div class="card-footer bg-white py-3">
+                <nav aria-label="Paginación de documentos">
+                    <ul class="pagination pagination-sm justify-content-end mb-0">
+                        <li class="page-item @(pag.TieneAnterior ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Documentos"
+                               asp-route-idTipoDocumento="@Model.IdTipoDocumento"
+                               asp-route-tipoOperacion="@Model.TipoOperacion"
+                               asp-route-fechaInicio="@fInicio"
+                               asp-route-fechaFin="@fFin"
+                               asp-route-serieNumero="@Model.SerieNumero"
+                               asp-route-page="@(pag.PageNumber - 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Anterior
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= pag.TotalPaginas; i++)
+                        {
+                            <li class="page-item @(i == pag.PageNumber ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Documentos"
+                                   asp-route-idTipoDocumento="@Model.IdTipoDocumento"
+                                   asp-route-tipoOperacion="@Model.TipoOperacion"
+                                   asp-route-fechaInicio="@fInicio"
+                                   asp-route-fechaFin="@fFin"
+                                   asp-route-serieNumero="@Model.SerieNumero"
+                                   asp-route-page="@i"
+                                   asp-route-pageSize="@pag.PageSize">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(pag.TieneSiguiente ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Documentos"
+                               asp-route-idTipoDocumento="@Model.IdTipoDocumento"
+                               asp-route-tipoOperacion="@Model.TipoOperacion"
+                               asp-route-fechaInicio="@fInicio"
+                               asp-route-fechaFin="@fFin"
+                               asp-route-serieNumero="@Model.SerieNumero"
+                               asp-route-page="@(pag.PageNumber + 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Siguiente
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    }
+</div>
