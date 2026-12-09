@@ -1,0 +1,85 @@
+﻿```cshtml
+@model GamerInventory.Web.Models.ViewModels.LoginViewModel
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Iniciar sesión";
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Iniciar sesión - GamerInventory</title>
+
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <div class="logo">
+            <h1>🎮 GamerInventory</h1>
+            <p>Sistema de gestión de inventario</p>
+        </div>
+
+        @using (Html.BeginForm("Login", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            @Html.HiddenFor(m => m.ReturnUrl)
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                @Html.ValidationSummary(false, "", new { @class = "validation-summary" })
+            }
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.Email)
+
+                @Html.TextBoxFor(m => m.Email, new
+                {
+                    @class = "form-control",
+                    type = "email",
+                    placeholder = "correo@ejemplo.com",
+                    autocomplete = "username"
+                })
+
+                @Html.ValidationMessageFor(m => m.Email, "", new { @class = "validation" })
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(m => m.Password)
+
+                @Html.PasswordFor(m => m.Password, new
+                {
+                    @class = "form-control",
+                    placeholder = "Ingrese su contraseña",
+                    autocomplete = "current-password"
+                })
+
+                @Html.ValidationMessageFor(m => m.Password, "", new { @class = "validation" })
+            </div>
+
+            <div class="remember">
+                @Html.CheckBoxFor(m => m.Recordarme)
+                @Html.LabelFor(m => m.Recordarme, "Recordarme")
+            </div>
+
+            <button type="submit" class="btn-login">
+                Iniciar sesión
+            </button>
+        }
+
+        <div class="footer">
+            GamerInventory © @DateTime.Now.Year
+        </div>
+
+    </div>
+
+</body>
+</html>
+```
