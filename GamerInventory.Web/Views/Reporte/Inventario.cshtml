@@ -1,0 +1,175 @@
+@model ReporteInventarioVM
+@{
+    ViewData["Title"] = "Reporte de inventario";
+    var cultura = CultureInfo.GetCultureInfo("es-PE");
+    var pag = Model.Resultado;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Reporte de inventario</h1>
+        <p class="text-muted mb-0">Stock actual, niveles mínimos y valorización por producto.</p>
+    </div>
+
+    <ul class="nav nav-pills subnav-reportes">
+        <li class="nav-item">
+            <a class="nav-link active" asp-controller="Reporte" asp-action="Inventario">Inventario</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Documentos">Documentos</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Kardex">Kardex</a>
+        </li>
+    </ul>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-controller="Reporte" asp-action="Inventario" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="texto" class="form-label">Buscar</label>
+                <input type="text" id="texto" name="texto" value="@Model.Texto"
+                       class="form-control" placeholder="SKU, nombre o marca..." />
+            </div>
+
+            <div class="col-md-3">
+                <label for="idCategoria" class="form-label">Categoría</label>
+                <select id="idCategoria" name="idCategoria" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var cat in Model.Categorias)
+                    {
+                        <option value="@cat.IdCategoria" selected="@(Model.IdCategoria == cat.IdCategoria)">@cat.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="estadoStock" class="form-label">Estado de stock</label>
+                <select id="estadoStock" name="estadoStock" class="form-select">
+                    <option value="TODOS" selected="@(Model.EstadoStock == "TODOS")">Todos</option>
+                    <option value="NORMAL" selected="@(Model.EstadoStock == "NORMAL")">Normal</option>
+                    <option value="BAJO" selected="@(Model.EstadoStock == "BAJO")">Stock bajo</option>
+                    <option value="AGOTADO" selected="@(Model.EstadoStock == "AGOTADO")">Agotado</option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
+                <a asp-controller="Reporte" asp-action="Inventario" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <span class="fw-semibold">Resultados encontrados: @pag.TotalRegistros</span>
+        <small class="text-muted">Página @pag.PageNumber de @pag.TotalPaginas</small>
+    </div>
+
+    @if (pag.Items.Count == 0)
+    {
+        <div class="card-body text-center text-muted py-5">
+            No se encontraron productos con los filtros seleccionados.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-gestion">
+                <thead class="table-light">
+                    <tr>
+                        <th>SKU / Producto</th>
+                        <th>Categoría</th>
+                        <th>Ubicación</th>
+                        <th class="text-center">Stock</th>
+                        <th class="text-center">Mínimo</th>
+                        <th class="text-end">Precio venta</th>
+                        <th class="text-end">Valorización</th>
+                        <th class="text-center">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in pag.Items)
+                    {
+                        var claseBadge = item.EstadoStock switch
+                        {
+                            "AGOTADO" => "bg-danger",
+                            "BAJO" => "bg-warning text-dark",
+                            _ => "bg-success"
+                        };
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.NombreProducto</div>
+                                <small class="text-muted">@item.SKU · @item.Marca</small>
+                            </td>
+                            <td>@item.NombreCategoria</td>
+                            <td>@(string.IsNullOrWhiteSpace(item.Ubicacion) ? "-" : item.Ubicacion)</td>
+                            <td class="text-center fw-bold">@item.StockActual</td>
+                            <td class="text-center text-muted">@item.StockMinimo</td>
+                            <td class="text-end">@item.PrecioVenta.ToString("C", cultura)</td>
+                            <td class="text-end fw-semibold">@item.ValorizacionVenta.ToString("C", cultura)</td>
+                            <td class="text-center">
+                                <span class="badge @claseBadge">@item.EstadoStock</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (pag.TotalPaginas > 1)
+        {
+            <div class="card-footer bg-white py-3">
+                <nav aria-label="Paginación de inventario">
+                    <ul class="pagination pagination-sm justify-content-end mb-0">
+                        <li class="page-item @(pag.TieneAnterior ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Inventario"
+                               asp-route-texto="@Model.Texto"
+                               asp-route-idCategoria="@Model.IdCategoria"
+                               asp-route-estadoStock="@Model.EstadoStock"
+                               asp-route-page="@(pag.PageNumber - 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Anterior
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= pag.TotalPaginas; i++)
+                        {
+                            <li class="page-item @(i == pag.PageNumber ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Inventario"
+                                   asp-route-texto="@Model.Texto"
+                                   asp-route-idCategoria="@Model.IdCategoria"
+                                   asp-route-estadoStock="@Model.EstadoStock"
+                                   asp-route-page="@i"
+                                   asp-route-pageSize="@pag.PageSize">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(pag.TieneSiguiente ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Inventario"
+                               asp-route-texto="@Model.Texto"
+                               asp-route-idCategoria="@Model.IdCategoria"
+                               asp-route-estadoStock="@Model.EstadoStock"
+                               asp-route-page="@(pag.PageNumber + 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Siguiente
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    }
+</div>

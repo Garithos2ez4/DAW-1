@@ -1,0 +1,96 @@
+@model List<TipoDocumento>
+@{
+    ViewData["Title"] = "Tipos de documento";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Tipos de documento</h1>
+        <p class="text-muted mb-0">Configuración de comprobantes permitidos para ingresos y ventas.</p>
+    </div>
+
+    <a class="btn btn-primary" asp-controller="TipoDocumento" asp-action="Crear">Nuevo tipo</a>
+</div>
+
+@if (TempData["Success"] is string mensajeOk)
+{
+    <div class="alert alert-success" role="alert">@mensajeOk</div>
+}
+
+<div id="alertaEstado" class="alert d-none" role="status" aria-live="polite"></div>
+
+<div class="card border-0 shadow-sm" data-gestion-tabla data-url-estado="@Url.Action("CambiarEstado", "TipoDocumento")">
+    @Html.AntiForgeryToken()
+
+    <div class="card-header bg-white py-3">
+        <span class="fw-semibold">Tipos registrados (@Model.Count)</span>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card-body text-center text-muted py-5">
+            No hay tipos de documento registrados.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-gestion">
+                <thead class="table-light">
+                    <tr>
+                        <th>Código</th>
+                        <th>Nombre</th>
+                        <th class="text-center">Aplica IGV (18%)</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tipo in Model)
+                    {
+                        <tr data-fila-id="@tipo.IdTipoDocumento">
+                            <td><span class="fw-semibold">@tipo.Codigo</span></td>
+                            <td>@tipo.Nombre</td>
+                            <td class="text-center">
+                                <span class="badge @(tipo.AplicaIGV ? "bg-info text-dark" : "bg-light text-dark border")">
+                                    @(tipo.AplicaIGV ? "Sí" : "No")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(tipo.Estado ? "bg-success" : "bg-danger")" data-badge-estado>
+                                    @(tipo.Estado ? "Activo" : "Inactivo")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       asp-controller="TipoDocumento"
+                                       asp-action="Editar"
+                                       asp-route-id="@tipo.IdTipoDocumento">
+                                        Editar
+                                    </a>
+
+                                    <button type="button"
+                                            class="btn btn-sm @(tipo.Estado ? "btn-outline-danger" : "btn-outline-success")"
+                                            data-btn-estado
+                                            data-id="@tipo.IdTipoDocumento"
+                                            data-estado-actual="@(tipo.Estado ? "true" : "false")">
+                                        @(tipo.Estado ? "Desactivar" : "Activar")
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/gestion-estado.js" asp-append-version="true"></script>
+}

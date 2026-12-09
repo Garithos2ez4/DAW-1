@@ -75,6 +75,7 @@ public class TipoDocumentoController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CambiarEstado(int id, bool estado)
     {
         try

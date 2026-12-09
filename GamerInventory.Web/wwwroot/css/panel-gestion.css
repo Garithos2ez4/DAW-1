@@ -1,0 +1,33 @@
+/* Estilos de apoyo para reportes y mantenimientos administrativos */
+.subnav-reportes .nav-link {
+    color: #334155;
+    background-color: #ffffff;
+    border: 1px solid #dee2e6;
+    margin-left: 4px;
+}
+
+.subnav-reportes .nav-link.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #ffffff;
+}
+
+.tabla-gestion th {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #495057;
+    white-space: nowrap;
+}
+
+.tabla-gestion td {
+    font-size: 0.94rem;
+}
+
+.form-contenedor {
+    max-width: 780px;
+}
+
+.validation-summary-valid {
+    display: none;
+}

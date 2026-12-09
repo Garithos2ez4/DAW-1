@@ -27,6 +27,17 @@
                     <a class="text-white text-decoration-none" asp-controller="Carrito" asp-action="Index">Carrito</a>
                 }
 
+                @if (User.IsInRole("Administrador") || User.IsInRole("Almacenero") || User.IsInRole("Vendedor"))
+                {
+                    <a class="text-white text-decoration-none" asp-controller="Reporte" asp-action="Inventario">Reportes</a>
+                }
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a class="text-white text-decoration-none" asp-controller="Usuario" asp-action="Index">Usuarios</a>
+                    <a class="text-white text-decoration-none" asp-controller="TipoDocumento" asp-action="Index">Tipos Doc.</a>
+                }
+
                 <span class="small text-secondary d-none d-md-inline">|</span>
                 <span class="small text-light">@User.Identity.Name</span>
 

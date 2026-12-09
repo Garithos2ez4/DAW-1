@@ -1,0 +1,201 @@
+@model ReporteKardexVM
+@{
+    ViewData["Title"] = "Reporte Kardex";
+    var cultura = CultureInfo.GetCultureInfo("es-PE");
+    var pag = Model.Resultado;
+    var fInicio = Model.FechaInicio?.ToString("yyyy-MM-dd");
+    var fFin = Model.FechaFin?.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Kardex de movimientos</h1>
+        <p class="text-muted mb-0">Historial consolidado de ingresos y salidas de mercadería.</p>
+    </div>
+
+    <ul class="nav nav-pills subnav-reportes">
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Inventario">Inventario</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Reporte" asp-action="Documentos">Documentos</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link active" asp-controller="Reporte" asp-action="Kardex">Kardex</a>
+        </li>
+    </ul>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-controller="Reporte" asp-action="Kardex" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="idProducto" class="form-label">Producto</label>
+                <select id="idProducto" name="idProducto" class="form-select">
+                    <option value="">Todos los productos</option>
+                    @foreach (var prod in Model.Productos)
+                    {
+                        <option value="@prod.IdProducto" selected="@(Model.IdProducto == prod.IdProducto)">
+                            @prod.SKU - @prod.Nombre
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="tipoMovimiento" class="form-label">Movimiento</label>
+                <select id="tipoMovimiento" name="tipoMovimiento" class="form-select">
+                    <option value="TODOS" selected="@(Model.TipoMovimiento == "TODOS")">Todos</option>
+                    <option value="INGRESO" selected="@(Model.TipoMovimiento == "INGRESO")">Ingreso</option>
+                    <option value="EGRESO" selected="@(Model.TipoMovimiento == "EGRESO")">Egreso</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label for="fechaInicio" class="form-label">Desde</label>
+                <input type="date" id="fechaInicio" name="fechaInicio" value="@fInicio" class="form-control" />
+            </div>
+
+            <div class="col-md-2">
+                <label for="fechaFin" class="form-label">Hasta</label>
+                <input type="date" id="fechaFin" name="fechaFin" value="@fFin" class="form-control" />
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
+                <a asp-controller="Reporte" asp-action="Kardex" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center py-3">
+        <span class="fw-semibold">Movimientos registrados: @pag.TotalRegistros</span>
+        <small class="text-muted">Página @pag.PageNumber de @pag.TotalPaginas</small>
+    </div>
+
+    @if (pag.Items.Count == 0)
+    {
+        <div class="card-body text-center text-muted py-5">
+            No se encontraron movimientos para los criterios indicados.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-gestion">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Tipo</th>
+                        <th>Producto</th>
+                        <th class="text-center">Cant.</th>
+                        <th class="text-end">Unitario</th>
+                        <th class="text-end">Subtotal</th>
+                        <th>Comprobante</th>
+                        <th>Motivo / Usuario</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mov in pag.Items)
+                    {
+                        var esIngreso = string.Equals(mov.TipoMovimiento, "INGRESO", StringComparison.OrdinalIgnoreCase);
+
+                        <tr>
+                            <td>
+                                <div>@mov.FechaMovimiento.ToString("dd/MM/yyyy")</div>
+                                <small class="text-muted">@mov.FechaMovimiento.ToString("HH:mm")</small>
+                            </td>
+                            <td>
+                                <span class="badge @(esIngreso ? "bg-success" : "bg-primary")">
+                                    @mov.TipoMovimiento
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@mov.NombreProducto</div>
+                                <small class="text-muted">@mov.SKU</small>
+                            </td>
+                            <td class="text-center fw-bold @(esIngreso ? "text-success" : "text-danger")">
+                                @(esIngreso ? "+" : "-")@mov.Cantidad
+                            </td>
+                            <td class="text-end">@mov.MontoUnitario.ToString("C", cultura)</td>
+                            <td class="text-end fw-semibold">@mov.SubTotal.ToString("C", cultura)</td>
+                            <td>
+                                @if (mov.IdDocumento.HasValue)
+                                {
+                                    <a asp-controller="Documento" asp-action="Detalle" asp-route-id="@mov.IdDocumento.Value">
+                                        @mov.Comprobante
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@mov.Comprobante</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="small">@(string.IsNullOrWhiteSpace(mov.DetalleMotivo) ? "-" : mov.DetalleMotivo)</div>
+                                <small class="text-muted">@mov.NombreUsuario</small>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (pag.TotalPaginas > 1)
+        {
+            <div class="card-footer bg-white py-3">
+                <nav aria-label="Paginación de Kardex">
+                    <ul class="pagination pagination-sm justify-content-end mb-0">
+                        <li class="page-item @(pag.TieneAnterior ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Kardex"
+                               asp-route-idProducto="@Model.IdProducto"
+                               asp-route-tipoMovimiento="@Model.TipoMovimiento"
+                               asp-route-fechaInicio="@fInicio"
+                               asp-route-fechaFin="@fFin"
+                               asp-route-page="@(pag.PageNumber - 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Anterior
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= pag.TotalPaginas; i++)
+                        {
+                            <li class="page-item @(i == pag.PageNumber ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Kardex"
+                                   asp-route-idProducto="@Model.IdProducto"
+                                   asp-route-tipoMovimiento="@Model.TipoMovimiento"
+                                   asp-route-fechaInicio="@fInicio"
+                                   asp-route-fechaFin="@fFin"
+                                   asp-route-page="@i"
+                                   asp-route-pageSize="@pag.PageSize">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(pag.TieneSiguiente ? "" : "disabled")">
+                            <a class="page-link"
+                               asp-action="Kardex"
+                               asp-route-idProducto="@Model.IdProducto"
+                               asp-route-tipoMovimiento="@Model.TipoMovimiento"
+                               asp-route-fechaInicio="@fInicio"
+                               asp-route-fechaFin="@fFin"
+                               asp-route-page="@(pag.PageNumber + 1)"
+                               asp-route-pageSize="@pag.PageSize">
+                                Siguiente
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    }
+</div>
