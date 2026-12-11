@@ -1,4 +1,3 @@
-/* Estilos de apoyo para reportes y mantenimientos administrativos */
 .subnav-reportes .nav-link {
     color: #334155;
     background-color: #ffffff;
@@ -30,4 +29,22 @@
 
 .validation-summary-valid {
     display: none;
+}
+
+@media print {
+    header,
+    footer,
+    .no-print {
+        display: none !important;
+    }
+
+    main.container {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+    }
 }

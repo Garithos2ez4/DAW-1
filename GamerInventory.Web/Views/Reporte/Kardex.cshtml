@@ -17,20 +17,23 @@
         <p class="text-muted mb-0">Historial consolidado de ingresos y salidas de mercadería.</p>
     </div>
 
-    <ul class="nav nav-pills subnav-reportes">
-        <li class="nav-item">
-            <a class="nav-link" asp-controller="Reporte" asp-action="Inventario">Inventario</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" asp-controller="Reporte" asp-action="Documentos">Documentos</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link active" asp-controller="Reporte" asp-action="Kardex">Kardex</a>
-        </li>
-    </ul>
+    <div class="d-flex flex-wrap align-items-center gap-2 no-print">
+        <ul class="nav nav-pills subnav-reportes">
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Reporte" asp-action="Inventario">Inventario</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" asp-controller="Reporte" asp-action="Documentos">Documentos</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link active" asp-controller="Reporte" asp-action="Kardex">Kardex</a>
+            </li>
+        </ul>
+        <button type="button" class="btn btn-outline-secondary btn-sm btn-imprimir">Imprimir</button>
+    </div>
 </div>
 
-<div class="card border-0 shadow-sm mb-4">
+<div class="card border-0 shadow-sm mb-4 no-print">
     <div class="card-body">
         <form asp-controller="Reporte" asp-action="Kardex" method="get" class="row g-3 align-items-end">
             <div class="col-md-4">
@@ -149,7 +152,7 @@
 
         @if (pag.TotalPaginas > 1)
         {
-            <div class="card-footer bg-white py-3">
+            <div class="card-footer bg-white py-3 no-print">
                 <nav aria-label="Paginación de Kardex">
                     <ul class="pagination pagination-sm justify-content-end mb-0">
                         <li class="page-item @(pag.TieneAnterior ? "" : "disabled")">
@@ -199,3 +202,7 @@
         }
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/reportes.js" asp-append-version="true"></script>
+}

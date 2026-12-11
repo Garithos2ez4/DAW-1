@@ -1,80 +1,58 @@
-// Manejo de activacion y desactivacion por AJAX en tablas administrativas
-document.addEventListener("DOMContentLoaded", function () {
-    const contenedor = document.querySelector("[data-gestion-tabla]");
-    if (!contenedor) return;
+$(function () {
+    var $contenedor = $("[data-gestion-tabla]");
+    if ($contenedor.length === 0) return;
 
-    const urlEstado = contenedor.getAttribute("data-url-estado");
-    const alerta = document.getElementById("alertaEstado");
-    const tokenInput = contenedor.querySelector('input[name="__RequestVerificationToken"]');
+    var urlEstado = $contenedor.data("url-estado");
+    var $alerta = $("#alertaEstado");
+    var token = $contenedor.find('input[name="__RequestVerificationToken"]').val();
 
     function mostrarMensaje(texto, esOk) {
-        if (!alerta) return;
-        alerta.textContent = texto;
-        alerta.classList.remove("d-none", "alert-success", "alert-danger");
-        alerta.classList.add(esOk ? "alert-success" : "alert-danger");
+        if ($alerta.length === 0) return;
+        $alerta.text(texto)
+            .removeClass("d-none alert-success alert-danger")
+            .addClass(esOk ? "alert-success" : "alert-danger");
     }
 
-    contenedor.addEventListener("click", async function (ev) {
-        const boton = ev.target.closest("[data-btn-estado]");
-        if (!boton || !urlEstado) return;
+    $contenedor.on("click", "[data-btn-estado]", function () {
+        var $btn = $(this);
+        if (!urlEstado) return;
 
-        const id = boton.getAttribute("data-id");
-        const activoActual = boton.getAttribute("data-estado-actual") === "true";
-        const nuevoEstado = !activoActual;
+        var id = $btn.data("id");
+        var activoActual = String($btn.data("estado-actual")) === "true";
+        var nuevoEstado = !activoActual;
 
-        boton.disabled = true;
+        $btn.prop("disabled", true);
 
-        try {
-            const parametros = new URLSearchParams();
-            parametros.append("id", id);
-            parametros.append("estado", nuevoEstado);
+        $.ajax({
+            url: urlEstado,
+            type: "POST",
+            data: { id: id, estado: nuevoEstado },
+            headers: token ? { "RequestVerificationToken": token } : {},
+            success: function (data) {
+                if (!data || !data.ok) {
+                    mostrarMensaje((data && data.mensaje) ? data.mensaje : "No se pudo completar el cambio.", false);
+                    return;
+                }
 
-            const headers = {
-                "Accept": "application/json",
-                "X-Requested-With": "XMLHttpRequest"
-            };
+                var $badge = $btn.closest("tr").find("[data-badge-estado]");
+                $badge.text(nuevoEstado ? "Activo" : "Inactivo")
+                    .toggleClass("bg-success", nuevoEstado)
+                    .toggleClass("bg-danger", !nuevoEstado);
 
-            if (tokenInput && tokenInput.value) {
-                headers["RequestVerificationToken"] = tokenInput.value;
+                $btn.data("estado-actual", nuevoEstado)
+                    .attr("data-estado-actual", nuevoEstado ? "true" : "false")
+                    .text(nuevoEstado ? "Desactivar" : "Activar")
+                    .toggleClass("btn-outline-danger", nuevoEstado)
+                    .toggleClass("btn-outline-success", !nuevoEstado);
+
+                mostrarMensaje(data.mensaje || "Estado actualizado.", true);
+            },
+            error: function () {
+                mostrarMensaje("No se pudo actualizar el estado. Intenta recargar la página.", false);
+            },
+            complete: function () {
+                $btn.prop("disabled", false);
             }
-
-            const resp = await fetch(urlEstado, {
-                method: "POST",
-                credentials: "same-origin",
-                headers: headers,
-                body: parametros
-            });
-
-            if (!resp.ok) {
-                throw new Error("No se pudo actualizar el estado. Intenta recargar la página.");
-            }
-
-            const data = await resp.json();
-            if (!data.ok) {
-                mostrarMensaje(data.mensaje || "No se pudo completar el cambio.", false);
-                return;
-            }
-
-            // Actualizar fila en pantalla sin recargar
-            const fila = boton.closest("tr");
-            const badge = fila ? fila.querySelector("[data-badge-estado]") : null;
-
-            if (badge) {
-                badge.textContent = nuevoEstado ? "Activo" : "Inactivo";
-                badge.classList.toggle("bg-success", nuevoEstado);
-                badge.classList.toggle("bg-danger", !nuevoEstado);
-            }
-
-            boton.setAttribute("data-estado-actual", nuevoEstado ? "true" : "false");
-            boton.textContent = nuevoEstado ? "Desactivar" : "Activar";
-            boton.classList.toggle("btn-outline-danger", nuevoEstado);
-            boton.classList.toggle("btn-outline-success", !nuevoEstado);
-
-            mostrarMensaje(data.mensaje || "Estado actualizado.", true);
-        } catch (err) {
-            mostrarMensaje(err.message || "Error de conexión al actualizar estado.", false);
-        } finally {
-            boton.disabled = false;
-        }
+        });
     });
 });
