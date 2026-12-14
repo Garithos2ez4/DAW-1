@@ -77,9 +77,9 @@
     </div>
     <div class="card card-body">
         <h2 class="h5 mb-3">Comprobante adjunto</h2>
-        @if (!string.IsNullOrWhiteSpace(documento.RutaArchivo) && Url.IsLocalUrl(documento.RutaArchivo))
+        @if (!string.IsNullOrWhiteSpace(documento.RutaArchivo))
         {
-            <p class="mb-3"><a href="@Url.Content(documento.RutaArchivo)" target="_blank" rel="noopener noreferrer">@(documento.NombreArchivo ?? "Ver comprobante")</a></p>
+            <p class="mb-3"><a asp-controller="Documento" asp-action="Descargar" asp-route-id="@documento.IdDocumento">@(documento.NombreArchivo ?? "Ver comprobante")</a></p>
         }
         else
         {

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using GamerInventory.Web.Models.Entities;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace GamerInventory.Web.Models.ViewModels;
 
@@ -57,5 +58,6 @@ public class ProductoFormViewModel
 
     public bool Estado { get; set; } = true;
 
+    [BindNever]
     public List<Categoria> Categorias { get; set; } = [];
 }

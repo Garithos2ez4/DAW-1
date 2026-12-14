@@ -58,6 +58,7 @@ public class AccountController : Controller
             await _usuarioRepo.ActualizarAsync(usuario, nuevoHash);
         }
 
+        HttpContext.Session.Clear();
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, usuario.IdUsuario.ToString()),

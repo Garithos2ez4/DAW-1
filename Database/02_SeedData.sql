@@ -32,9 +32,6 @@ GO
 
 /* ============================================================================
    2. USUARIOS DE PRUEBA
-   Nota: Los PasswordHash iniciales son marcadores de prueba para desarrollo.
-         En el Paso 2 (ASP.NET Core) se generarán/actualizarán con
-         PasswordHasher<Usuario> al inicializar la aplicación.
    ============================================================================ */
 DECLARE @IdRolAdmin      INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Administrador');
 DECLARE @IdRolAlmacenero INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Almacenero');
@@ -43,19 +40,24 @@ DECLARE @IdRolCliente    INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Clien
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'admin@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Carlos', N'Mendoza Ruiz', N'admin@gamerstore.pe', N'SEED_Admin123!', @IdRolAdmin, 1);
+    VALUES (N'Carlos', N'Mendoza Ruiz', N'admin@gamerstore.pe', N'AQAAAAIAAYagAAAAEGHmiL+++uqHqB1f+4ma5X8JN/MUq7Bjf5+zVF9EK5HSfoHmangj/iTzMxmqffnWXQ==', @IdRolAdmin, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'almacen@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Lucía', N'Paredes Vega', N'almacen@gamerstore.pe', N'SEED_Almacen123!', @IdRolAlmacenero, 1);
+    VALUES (N'Lucía', N'Paredes Vega', N'almacen@gamerstore.pe', N'AQAAAAIAAYagAAAAEGpjIV+51gp9h1DZ8V4VUL22G2mfgmkSKEBKZuDg5U2FB8o/xVUoqehZTdpJ+3mRcA==', @IdRolAlmacenero, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'vendedor@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Diego', N'Salazar Quispe', N'vendedor@gamerstore.pe', N'SEED_Vendedor123!', @IdRolVendedor, 1);
+    VALUES (N'Diego', N'Salazar Quispe', N'vendedor@gamerstore.pe', N'AQAAAAIAAYagAAAAECeN8KDwDRWGQw4yl93psHbVPJ0DlWncLr2VHTbGlcZ/oky5+7uhM+BcDjWBS6KEwg==', @IdRolVendedor, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'cliente@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Valeria', N'Torres Chávez', N'cliente@gamerstore.pe', N'SEED_Cliente123!', @IdRolCliente, 1);
+    VALUES (N'Valeria', N'Torres Chávez', N'cliente@gamerstore.pe', N'AQAAAAIAAYagAAAAEJ6193wdG45aeBYp43T/jEnERKjydZ4rXllnxsq24RHg4qD2QmGPX7QN2wN/QWQ4eg==', @IdRolCliente, 1);
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEGHmiL+++uqHqB1f+4ma5X8JN/MUq7Bjf5+zVF9EK5HSfoHmangj/iTzMxmqffnWXQ==' WHERE Email = N'admin@gamerstore.pe' AND PasswordHash = N'SEED_Admin123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEGpjIV+51gp9h1DZ8V4VUL22G2mfgmkSKEBKZuDg5U2FB8o/xVUoqehZTdpJ+3mRcA==' WHERE Email = N'almacen@gamerstore.pe' AND PasswordHash = N'SEED_Almacen123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAECeN8KDwDRWGQw4yl93psHbVPJ0DlWncLr2VHTbGlcZ/oky5+7uhM+BcDjWBS6KEwg==' WHERE Email = N'vendedor@gamerstore.pe' AND PasswordHash = N'SEED_Vendedor123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEJ6193wdG45aeBYp43T/jEnERKjydZ4rXllnxsq24RHg4qD2QmGPX7QN2wN/QWQ4eg==' WHERE Email = N'cliente@gamerstore.pe' AND PasswordHash = N'SEED_Cliente123!';
+
 GO
 
 /* ============================================================================

@@ -29,10 +29,11 @@ public class InventarioController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ActualizarMinimoUbicacion(int idInventario, int stockMinimo, string? ubicacion)
     {
-        if (stockMinimo < 0)
-            return Json(new { ok = false, mensaje = "El stock mínimo no puede ser negativo." });
+        if (!ModelState.IsValid || idInventario <= 0 || stockMinimo < 0 || stockMinimo > 100000 || ubicacion?.Length > 80)
+            return Json(new { ok = false, mensaje = "Verifique el stock mínimo (0 a 100000) y la ubicación (máximo 80 caracteres)." });
 
         try
         {

@@ -11,6 +11,7 @@
 
     <title>Acceso denegado - GamerInventory</title>
 
+    <link rel="stylesheet" href="~/compras/lib/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/access-denied.css" asp-append-version="true" />
 </head>
 
@@ -25,7 +26,7 @@
             a esta sección del sistema.
         </p>
 
-        <a href="/Home/Index">Volver al inicio</a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
 
     </div>
 

@@ -60,6 +60,16 @@ public class RegistroProductoController : Controller
         if (detalles == null || detalles.Count == 0)
             ModelState.AddModelError(string.Empty, "Debe agregar al menos un producto al detalle del comprobante.");
 
+        if (detalles is { Count: > 0 })
+        {
+            if (detalles.Count > 100 || detalles.Any(d => d == null || d.IdProducto <= 0 || d.Cantidad is < 1 or > 100000 || d.MontoUnitario is < 0 or > 999999.99m || decimal.Round(d.MontoUnitario, 2) != d.MontoUnitario))
+                ModelState.AddModelError(string.Empty, "Detalle inválido: revise productos, cantidades y costos.");
+            else if (detalles.Select(d => d.IdProducto).Distinct().Count() != detalles.Count)
+                ModelState.AddModelError(string.Empty, "No repita productos en el detalle.");
+        }
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idUsuario) || idUsuario <= 0)
+            return Forbid();
+
         if (!ModelState.IsValid)
         {
             model.TiposDocumento = await _catalogoRepo.ListarTiposDocumentoAsync(true);
@@ -67,16 +77,15 @@ public class RegistroProductoController : Controller
             return View(model);
         }
 
+        string? rutaArchivo = null;
         try
         {
-            string? rutaArchivo = null;
             string? nombreArchivo = null;
             if (model.ArchivoComprobante is { Length: > 0 })
             {
                 (rutaArchivo, nombreArchivo) = await _archivoService.GuardarComprobanteAsync(model.ArchivoComprobante);
             }
 
-            var idUsuario = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var idDocumento = await _transaccionRepo.RegistrarIngresoConDocumentoAsync(
                 model.IdTipoDocumento,
                 model.Serie,
@@ -95,6 +104,8 @@ public class RegistroProductoController : Controller
         }
         catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
         {
+            if (ex is SqlException sql && (sql.Number >= 50000 || sql.Number is 2601 or 2627 or 547 or 8115 or 1205))
+                _archivoService.IntentarEliminar(rutaArchivo);
             ModelState.AddModelError(string.Empty, ex.Message);
             model.TiposDocumento = await _catalogoRepo.ListarTiposDocumentoAsync(true);
             model.ProductosDisponibles = await _productoRepo.ListarAsync(null, null, true);

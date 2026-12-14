@@ -40,6 +40,7 @@ public class InventarioRepository
                 SKU = dr.GetString(dr.GetOrdinal("SKU")),
                 NombreProducto = dr.GetString(dr.GetOrdinal("NombreProducto")),
                 Marca = dr.GetString(dr.GetOrdinal("Marca")),
+                IdCategoria = dr.GetInt32(dr.GetOrdinal("IdCategoria")),
                 NombreCategoria = dr.GetString(dr.GetOrdinal("NombreCategoria")),
                 PrecioVenta = precio,
                 StockActual = stock,

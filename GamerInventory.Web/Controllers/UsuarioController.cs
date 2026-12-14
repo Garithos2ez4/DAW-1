@@ -105,6 +105,15 @@ public class UsuarioController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(UsuarioFormViewModel model)
     {
+        var actual = await _usuarioRepo.ObtenerPorIdAsync(model.IdUsuario);
+        if (actual == null) return NotFound();
+        if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) && uid == model.IdUsuario)
+        {
+            if (!model.Estado)
+                ModelState.AddModelError(nameof(model.Estado), "No puedes desactivar tu propia cuenta.");
+            if (model.IdRol != actual.IdRol)
+                ModelState.AddModelError(nameof(model.IdRol), "No puedes cambiar tu propio rol de administrador.");
+        }
         if (!ModelState.IsValid)
         {
             model.Roles = await _catalogoRepo.ListarRolesAsync();

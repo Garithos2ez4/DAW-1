@@ -427,6 +427,7 @@ BEGIN
     UPDATE dbo.Producto
     SET Estado = @Estado
     WHERE IdProducto = @IdProducto;
+    IF @@ROWCOUNT = 0 THROW 50007, N'El producto especificado no existe.', 1;
 END
 GO
 
@@ -478,6 +479,7 @@ BEGIN
         p.SKU,
         p.Nombre AS NombreProducto,
         p.Marca,
+        p.IdCategoria,
         c.Nombre AS NombreCategoria,
         p.PrecioVenta,
         i.StockActual,
@@ -493,7 +495,7 @@ BEGIN
     INNER JOIN dbo.Producto p ON p.IdProducto = i.IdProducto
     INNER JOIN dbo.Categoria c ON c.IdCategoria = p.IdCategoria
     WHERE p.Estado = 1
-      AND (@Texto IS NULL OR p.SKU LIKE N'%' + @Texto + N'%' OR p.Nombre LIKE N'%' + @Texto + N'%')
+      AND (@Texto IS NULL OR p.SKU LIKE N'%' + @Texto + N'%' OR p.Nombre LIKE N'%' + @Texto + N'%' OR p.Marca LIKE N'%' + @Texto + N'%')
       AND (@IdCategoria IS NULL OR p.IdCategoria = @IdCategoria)
       AND (@SoloStockBajo = 0 OR i.StockActual <= i.StockMinimo)
     ORDER BY
@@ -519,6 +521,7 @@ BEGIN
         Ubicacion          = @Ubicacion,
         FechaActualizacion = SYSDATETIME()
     WHERE IdInventario = @IdInventario;
+    IF @@ROWCOUNT = 0 THROW 50007, N'El registro de inventario no existe.', 1;
 END
 GO
 

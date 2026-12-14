@@ -1,0 +1,27 @@
+@model ProductoFormViewModel
+@{
+    bool editar = Model.IdProducto > 0;
+}
+<div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
+<input asp-for="IdProducto" type="hidden" />
+<div class="row g-3">
+    <div class="col-md-4"><label asp-for="SKU" class="form-label"></label><input asp-for="SKU" class="form-control" required maxlength="30" /><span asp-validation-for="SKU" class="text-danger"></span></div>
+    <div class="col-md-8"><label asp-for="Nombre" class="form-label"></label><input asp-for="Nombre" class="form-control" required maxlength="150" /><span asp-validation-for="Nombre" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="Marca" class="form-label"></label><input asp-for="Marca" class="form-control" required maxlength="80" /><span asp-validation-for="Marca" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="IdCategoria" class="form-label"></label><select asp-for="IdCategoria" class="form-select" required><option value="">Seleccione</option>@foreach (var c in Model.Categorias) { <option value="@c.IdCategoria">@c.Nombre</option> }</select><span asp-validation-for="IdCategoria" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="PrecioVenta" class="form-label"></label><input asp-for="PrecioVenta" type="number" min="0" max="999999.99" step="0.01" class="form-control" required /><span asp-validation-for="PrecioVenta" class="text-danger"></span></div>
+    <div class="col-12"><label asp-for="Descripcion" class="form-label"></label><textarea asp-for="Descripcion" class="form-control" rows="3" maxlength="500"></textarea></div>
+    <div class="col-12"><label asp-for="ArchivoImagen" class="form-label"></label><input asp-for="ArchivoImagen" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" data-imagen-producto /><span asp-validation-for="ArchivoImagen" class="text-danger"></span><div class="form-text">Opcional. Hasta 5 MB. Al editar, si no selecciona un archivo se conserva la imagen actual.</div><img data-preview-producto class="img-thumbnail mt-2 almacen-miniatura" alt="Vista previa de imagen" hidden /></div>
+    @if (!editar)
+    {
+        <div class="col-md-4"><label asp-for="StockInicial" class="form-label"></label><input asp-for="StockInicial" type="number" min="0" max="100000" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="StockMinimo" class="form-label"></label><input asp-for="StockMinimo" type="number" min="0" max="100000" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="Ubicacion" class="form-label"></label><input asp-for="Ubicacion" class="form-control" maxlength="80" /></div>
+    }
+    else
+    {
+        <div class="col-12 form-check ms-2"><input asp-for="Estado" class="form-check-input" /><label asp-for="Estado" class="form-check-label">Producto activo</label></div>
+        <p class="text-muted small mb-0">El stock se modifica mediante ingresos y ventas. Los parámetros se editan en Inventario.</p>
+    }
+</div>
+<div class="d-flex justify-content-end gap-2 mt-4"><a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-primary">Guardar producto</button></div>

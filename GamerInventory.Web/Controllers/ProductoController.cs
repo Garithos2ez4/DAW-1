@@ -58,18 +58,22 @@ public class ProductoController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Crear(ProductoFormViewModel model)
     {
+        model.IdProducto = 0;
+        if (decimal.Round(model.PrecioVenta, 2) != model.PrecioVenta)
+            ModelState.AddModelError(nameof(model.PrecioVenta), "Ingrese hasta dos decimales.");
         if (!ModelState.IsValid)
         {
             model.Categorias = await _catalogoRepo.ListarCategoriasAsync();
             return View(model);
         }
 
+        string? imagenNueva = null;
         try
         {
-            var imagenUrl = model.ImagenUrl;
+            var imagenUrl = (string?)null;
             if (model.ArchivoImagen is { Length: > 0 })
             {
-                imagenUrl = await _archivoService.GuardarImagenProductoAsync(model.ArchivoImagen);
+                imagenUrl = imagenNueva = await _archivoService.GuardarImagenProductoAsync(model.ArchivoImagen);
             }
 
             var producto = new Producto
@@ -89,6 +93,8 @@ public class ProductoController : Controller
         }
         catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
         {
+            if (ex is SqlException sql && (sql.Number >= 50000 || sql.Number is 2601 or 2627 or 547 or 8115 or 1205))
+                _archivoService.IntentarEliminar(imagenNueva);
             ModelState.AddModelError(string.Empty, ex.Message);
             model.Categorias = await _catalogoRepo.ListarCategoriasAsync();
             return View(model);
@@ -124,18 +130,23 @@ public class ProductoController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(ProductoFormViewModel model)
     {
+        var actual = await _productoRepo.ObtenerPorIdAsync(model.IdProducto);
+        if (actual == null) return NotFound();
+        if (decimal.Round(model.PrecioVenta, 2) != model.PrecioVenta)
+            ModelState.AddModelError(nameof(model.PrecioVenta), "Ingrese hasta dos decimales.");
         if (!ModelState.IsValid)
         {
             model.Categorias = await _catalogoRepo.ListarCategoriasAsync();
             return View(model);
         }
 
+        string? imagenNueva = null;
         try
         {
-            var imagenUrl = model.ImagenUrl;
+            var imagenUrl = actual.ImagenUrl;
             if (model.ArchivoImagen is { Length: > 0 })
             {
-                imagenUrl = await _archivoService.GuardarImagenProductoAsync(model.ArchivoImagen);
+                imagenUrl = imagenNueva = await _archivoService.GuardarImagenProductoAsync(model.ArchivoImagen);
             }
 
             var producto = new Producto
@@ -157,6 +168,8 @@ public class ProductoController : Controller
         }
         catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
         {
+            if (ex is SqlException sql && (sql.Number >= 50000 || sql.Number is 2601 or 2627 or 547 or 8115 or 1205))
+                _archivoService.IntentarEliminar(imagenNueva);
             ModelState.AddModelError(string.Empty, ex.Message);
             model.Categorias = await _catalogoRepo.ListarCategoriasAsync();
             return View(model);
@@ -164,8 +177,10 @@ public class ProductoController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CambiarEstado(int id, bool estado)
     {
+        if (!ModelState.IsValid || id <= 0) return Json(new { ok = false, mensaje = "Producto o estado inválido." });
         try
         {
             await _productoRepo.CambiarEstadoAsync(id, estado);
@@ -178,8 +193,10 @@ public class ProductoController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Eliminar(int id)
     {
+        if (!ModelState.IsValid || id <= 0) return Json(new { ok = false, mensaje = "Producto inválido." });
         try
         {
             await _productoRepo.EliminarAsync(id);

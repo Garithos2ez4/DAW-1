@@ -1,0 +1,28 @@
+@model IngresoRegistroViewModel
+@{ ViewData["Title"] = "Registrar ingreso"; }
+@section Styles { <link rel="stylesheet" href="~/css/almacen.css" asp-append-version="true" /> }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><h1 class="h3 mb-1">Registrar ingreso de mercadería</h1><p class="text-muted mb-0">Registra el comprobante del proveedor y las unidades que ingresan al almacén.</p></div><a asp-controller="Inventario" asp-action="Index" class="btn btn-outline-secondary">Volver al inventario</a></div>
+<form asp-action="Crear" method="post" enctype="multipart/form-data" data-ingreso data-buscar-url="@Url.Action("BuscarJson", "Producto")">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body p-4"><h2 class="h5 mb-3">1. Datos del comprobante</h2><div class="row g-3">
+        <div class="col-md-4"><label asp-for="IdTipoDocumento" class="form-label"></label><select asp-for="IdTipoDocumento" class="form-select" required data-tipo><option value="">Seleccione</option>@foreach (var t in Model.TiposDocumento) { <option value="@t.IdTipoDocumento" data-igv="@(t.AplicaIGV ? "true" : "false")">@t.Codigo - @t.Nombre</option> }</select></div>
+        <div class="col-md-2"><label asp-for="Serie" class="form-label"></label><input asp-for="Serie" class="form-control" maxlength="10" required /></div>
+        <div class="col-md-3"><label asp-for="Numero" class="form-label"></label><input asp-for="Numero" class="form-control" maxlength="20" required /></div>
+        <div class="col-md-3"><label asp-for="FechaEmision" class="form-label"></label><input asp-for="FechaEmision" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" required /></div>
+        <div class="col-md-4"><label asp-for="RucDni" class="form-label"></label><input asp-for="RucDni" class="form-control" maxlength="15" required /></div>
+        <div class="col-md-8"><label asp-for="RazonSocial" class="form-label"></label><input asp-for="RazonSocial" class="form-control" maxlength="150" required /></div>
+        <div class="col-md-6"><label asp-for="Observacion" class="form-label"></label><textarea asp-for="Observacion" class="form-control" maxlength="250" rows="2"></textarea></div>
+        <div class="col-md-6"><label asp-for="ArchivoComprobante" class="form-label"></label><input asp-for="ArchivoComprobante" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" data-archivo-ingreso /><div class="form-text">Opcional. Hasta 5 MB.</div></div>
+    </div></div></div>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body p-4"><h2 class="h5 mb-3">2. Selección de productos</h2>
+        <div class="row g-2 align-items-end mb-3"><div class="col-md-4"><label for="buscarProducto" class="form-label">Buscar por SKU, nombre o marca</label><input id="buscarProducto" type="search" class="form-control" data-buscar maxlength="150" /></div><div class="col-md-2"><button type="button" data-ejecutar-busqueda class="btn btn-outline-primary">Buscar</button></div><div class="col-md-6"><label for="productoIngreso" class="form-label">Producto activo</label><select id="productoIngreso" class="form-select" data-producto><option value="">Seleccione</option>@foreach (var p in Model.ProductosDisponibles) { <option value="@p.IdProducto" data-nombre="@p.Nombre" data-sku="@p.SKU">@p.SKU - @p.Nombre (stock: @p.StockActual)</option> }</select></div></div>
+        <div class="row g-2 align-items-end mb-3"><div class="col-md-3"><label for="cantidadIngreso" class="form-label">Cantidad</label><input id="cantidadIngreso" class="form-control" type="number" min="1" max="100000" step="1" value="1" data-cantidad /></div><div class="col-md-3"><label for="costoIngreso" class="form-label">Costo unitario sin IGV (S/)</label><input id="costoIngreso" class="form-control" type="number" min="0" max="999999.99" step="0.01" data-costo /></div><div class="col-md-3"><button type="button" class="btn btn-primary" data-agregar>Agregar al detalle</button></div></div>
+        <div data-mensaje class="alert d-none" role="status" aria-live="polite"></div>
+        <input asp-for="DetallesJson" type="hidden" data-detalles />
+        <div class="table-responsive"><table class="table align-middle"><thead class="table-light"><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th>Acción</th></tr></thead><tbody data-lineas></tbody></table></div>
+        <noscript><div class="alert alert-warning">Activa JavaScript para construir el detalle del ingreso.</div></noscript>
+        <div class="row justify-content-end"><div class="col-md-5"><dl class="row mb-0"><dt class="col-6">Subtotal</dt><dd class="col-6 text-end" data-subtotal>S/ 0.00</dd><dt class="col-6">IGV</dt><dd class="col-6 text-end" data-total-igv>S/ 0.00</dd><dt class="col-6">Total</dt><dd class="col-6 text-end fw-bold" data-total>S/ 0.00</dd></dl></div></div>
+    </div></div>
+    <div class="d-flex justify-content-end gap-2"><a asp-controller="Inventario" asp-action="Index" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-success" data-confirmar>Confirmar ingreso</button></div>
+</form>
+@section Scripts { <script src="~/js/ingresos.js" asp-append-version="true"></script> }

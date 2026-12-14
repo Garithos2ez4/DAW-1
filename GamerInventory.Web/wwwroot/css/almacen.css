@@ -1,0 +1,6 @@
+.almacen-miniatura { max-width: 180px; max-height: 140px; object-fit: contain; }
+.almacen-foto { max-height: 300px; object-fit: contain; }
+.almacen-stock { min-width: 90px; max-width: 110px; }
+.almacen-ubicacion { min-width: 140px; }
+[data-lineas] input { min-width: 95px; max-width: 150px; }
+[data-lineas] td:first-child { min-width: 180px; }

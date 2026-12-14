@@ -51,6 +51,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM @Detalles)
         THROW 50009, N'Debe agregar al menos un producto al detalle del ingreso.', 1;
 
+    IF EXISTS (SELECT IdProducto FROM @Detalles GROUP BY IdProducto HAVING COUNT(*) > 1)
+        THROW 50011, N'No se permiten productos repetidos en un mismo documento.', 1;
+
     IF EXISTS (SELECT 1 FROM @Detalles WHERE Cantidad <= 0 OR MontoUnitario < 0)
         THROW 50011, N'Todos los ítems deben tener cantidad mayor a cero y monto unitario válido.', 1;
 
@@ -91,6 +94,18 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
+
+        IF EXISTS (
+            SELECT 1 FROM @Detalles d
+            LEFT JOIN dbo.Producto p WITH (UPDLOCK, HOLDLOCK) ON p.IdProducto = d.IdProducto
+            LEFT JOIN dbo.Inventario i WITH (UPDLOCK, HOLDLOCK) ON i.IdProducto = d.IdProducto
+            WHERE p.IdProducto IS NULL OR p.Estado = 0 OR i.IdInventario IS NULL
+        )
+            THROW 50012, N'Hay productos inexistentes, inactivos o sin inventario.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocumento WITH (UPDLOCK, HOLDLOCK)
+                       WHERE IdTipoDocumento = @IdTipoDocumento AND Estado = 1 AND AplicaIGV = @AplicaIGV)
+            THROW 50013, N'El tipo de documento cambió o dejó de estar activo. Revise los datos.', 1;
 
         INSERT INTO dbo.Documento (
             IdTipoDocumento, TipoOperacion, Serie, Numero, FechaEmision,
@@ -172,6 +187,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM @Detalles)
         THROW 50009, N'El carrito no contiene productos para procesar.', 1;
 
+    IF EXISTS (SELECT IdProducto FROM @Detalles GROUP BY IdProducto HAVING COUNT(*) > 1)
+        THROW 50011, N'No se permiten productos repetidos en un mismo documento.', 1;
+
     IF EXISTS (SELECT 1 FROM @Detalles WHERE Cantidad <= 0 OR MontoUnitario < 0)
         THROW 50011, N'Todos los productos del carrito deben tener cantidad mayor a cero y monto válido.', 1;
 
@@ -204,6 +222,18 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
+
+        IF EXISTS (
+            SELECT 1 FROM @Detalles d
+            LEFT JOIN dbo.Producto p WITH (UPDLOCK, HOLDLOCK) ON p.IdProducto = d.IdProducto
+            LEFT JOIN dbo.Inventario i WITH (UPDLOCK, HOLDLOCK) ON i.IdProducto = d.IdProducto
+            WHERE p.IdProducto IS NULL OR p.Estado = 0 OR i.IdInventario IS NULL
+        )
+            THROW 50012, N'Hay productos inexistentes, inactivos o sin inventario.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocumento WITH (UPDLOCK, HOLDLOCK)
+                       WHERE IdTipoDocumento = @IdTipoDocumento AND Estado = 1 AND AplicaIGV = @AplicaIGV)
+            THROW 50013, N'El tipo de documento cambió o dejó de estar activo. Revise los datos.', 1;
 
         -- Bloqueo de filas en Inventario y verificación atómica de stock disponible
         DECLARE @ProductoSinStock NVARCHAR(200);

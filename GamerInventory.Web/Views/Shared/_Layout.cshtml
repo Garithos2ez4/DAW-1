@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - GamerInventory</title>
     <link rel="stylesheet" href="@Url.Content("~/compras/lib/bootstrap.min.css")" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
@@ -25,6 +26,13 @@
                 {
                     <a class="text-white text-decoration-none" asp-controller="Carrito" asp-action="Catalogo">Catálogo</a>
                     <a class="text-white text-decoration-none" asp-controller="Carrito" asp-action="Index">Carrito</a>
+                }
+
+                @if (User.IsInRole("Administrador") || User.IsInRole("Almacenero"))
+                {
+                    <a class="text-white text-decoration-none" asp-controller="Producto" asp-action="Index">Productos</a>
+                    <a class="text-white text-decoration-none" asp-controller="Inventario" asp-action="Index">Inventario</a>
+                    <a class="text-white text-decoration-none" asp-controller="RegistroProducto" asp-action="Crear">Ingresos</a>
                 }
 
                 @if (User.IsInRole("Administrador") || User.IsInRole("Almacenero") || User.IsInRole("Vendedor"))

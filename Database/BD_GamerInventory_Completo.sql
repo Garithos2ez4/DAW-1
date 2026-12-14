@@ -265,7 +265,6 @@ GO
 PRINT N'01_Schema.sql ejecutado correctamente.';
 GO
 
-GO
 /* ============================================================================
    Proyecto: Sistema de Inventario de Productos Gamer (ASP.NET Core MVC .NET 10)
    Script:   02_SeedData.sql
@@ -300,9 +299,6 @@ GO
 
 /* ============================================================================
    2. USUARIOS DE PRUEBA
-   Nota: Los PasswordHash iniciales son marcadores de prueba para desarrollo.
-         En el Paso 2 (ASP.NET Core) se generarán/actualizarán con
-         PasswordHasher<Usuario> al inicializar la aplicación.
    ============================================================================ */
 DECLARE @IdRolAdmin      INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Administrador');
 DECLARE @IdRolAlmacenero INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Almacenero');
@@ -311,19 +307,24 @@ DECLARE @IdRolCliente    INT = (SELECT IdRol FROM dbo.Rol WHERE Nombre = N'Clien
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'admin@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Carlos', N'Mendoza Ruiz', N'admin@gamerstore.pe', N'SEED_Admin123!', @IdRolAdmin, 1);
+    VALUES (N'Carlos', N'Mendoza Ruiz', N'admin@gamerstore.pe', N'AQAAAAIAAYagAAAAEGHmiL+++uqHqB1f+4ma5X8JN/MUq7Bjf5+zVF9EK5HSfoHmangj/iTzMxmqffnWXQ==', @IdRolAdmin, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'almacen@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Lucía', N'Paredes Vega', N'almacen@gamerstore.pe', N'SEED_Almacen123!', @IdRolAlmacenero, 1);
+    VALUES (N'Lucía', N'Paredes Vega', N'almacen@gamerstore.pe', N'AQAAAAIAAYagAAAAEGpjIV+51gp9h1DZ8V4VUL22G2mfgmkSKEBKZuDg5U2FB8o/xVUoqehZTdpJ+3mRcA==', @IdRolAlmacenero, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'vendedor@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Diego', N'Salazar Quispe', N'vendedor@gamerstore.pe', N'SEED_Vendedor123!', @IdRolVendedor, 1);
+    VALUES (N'Diego', N'Salazar Quispe', N'vendedor@gamerstore.pe', N'AQAAAAIAAYagAAAAECeN8KDwDRWGQw4yl93psHbVPJ0DlWncLr2VHTbGlcZ/oky5+7uhM+BcDjWBS6KEwg==', @IdRolVendedor, 1);
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE Email = N'cliente@gamerstore.pe')
     INSERT INTO dbo.Usuario (Nombres, Apellidos, Email, PasswordHash, IdRol, Estado)
-    VALUES (N'Valeria', N'Torres Chávez', N'cliente@gamerstore.pe', N'SEED_Cliente123!', @IdRolCliente, 1);
+    VALUES (N'Valeria', N'Torres Chávez', N'cliente@gamerstore.pe', N'AQAAAAIAAYagAAAAEJ6193wdG45aeBYp43T/jEnERKjydZ4rXllnxsq24RHg4qD2QmGPX7QN2wN/QWQ4eg==', @IdRolCliente, 1);
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEGHmiL+++uqHqB1f+4ma5X8JN/MUq7Bjf5+zVF9EK5HSfoHmangj/iTzMxmqffnWXQ==' WHERE Email = N'admin@gamerstore.pe' AND PasswordHash = N'SEED_Admin123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEGpjIV+51gp9h1DZ8V4VUL22G2mfgmkSKEBKZuDg5U2FB8o/xVUoqehZTdpJ+3mRcA==' WHERE Email = N'almacen@gamerstore.pe' AND PasswordHash = N'SEED_Almacen123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAECeN8KDwDRWGQw4yl93psHbVPJ0DlWncLr2VHTbGlcZ/oky5+7uhM+BcDjWBS6KEwg==' WHERE Email = N'vendedor@gamerstore.pe' AND PasswordHash = N'SEED_Vendedor123!';
+UPDATE dbo.Usuario SET PasswordHash = N'AQAAAAIAAYagAAAAEJ6193wdG45aeBYp43T/jEnERKjydZ4rXllnxsq24RHg4qD2QmGPX7QN2wN/QWQ4eg==' WHERE Email = N'cliente@gamerstore.pe' AND PasswordHash = N'SEED_Cliente123!';
+
 GO
 
 /* ============================================================================
@@ -510,7 +511,6 @@ GO
 PRINT N'02_SeedData.sql ejecutado correctamente.';
 GO
 
-GO
 /* ============================================================================
    Proyecto: Sistema de Inventario de Productos Gamer (ASP.NET Core MVC .NET 10)
    Script:   03_StoredProcedures_CRUD.sql
@@ -940,6 +940,7 @@ BEGIN
     UPDATE dbo.Producto
     SET Estado = @Estado
     WHERE IdProducto = @IdProducto;
+    IF @@ROWCOUNT = 0 THROW 50007, N'El producto especificado no existe.', 1;
 END
 GO
 
@@ -991,6 +992,7 @@ BEGIN
         p.SKU,
         p.Nombre AS NombreProducto,
         p.Marca,
+        p.IdCategoria,
         c.Nombre AS NombreCategoria,
         p.PrecioVenta,
         i.StockActual,
@@ -1006,7 +1008,7 @@ BEGIN
     INNER JOIN dbo.Producto p ON p.IdProducto = i.IdProducto
     INNER JOIN dbo.Categoria c ON c.IdCategoria = p.IdCategoria
     WHERE p.Estado = 1
-      AND (@Texto IS NULL OR p.SKU LIKE N'%' + @Texto + N'%' OR p.Nombre LIKE N'%' + @Texto + N'%')
+      AND (@Texto IS NULL OR p.SKU LIKE N'%' + @Texto + N'%' OR p.Nombre LIKE N'%' + @Texto + N'%' OR p.Marca LIKE N'%' + @Texto + N'%')
       AND (@IdCategoria IS NULL OR p.IdCategoria = @IdCategoria)
       AND (@SoloStockBajo = 0 OR i.StockActual <= i.StockMinimo)
     ORDER BY
@@ -1032,13 +1034,13 @@ BEGIN
         Ubicacion          = @Ubicacion,
         FechaActualizacion = SYSDATETIME()
     WHERE IdInventario = @IdInventario;
+    IF @@ROWCOUNT = 0 THROW 50007, N'El registro de inventario no existe.', 1;
 END
 GO
 
 PRINT N'03_StoredProcedures_CRUD.sql ejecutado correctamente.';
 GO
 
-GO
 /* ============================================================================
    Proyecto: Sistema de Inventario de Productos Gamer (ASP.NET Core MVC .NET 10)
    Script:   04_StoredProcedures_Transacciones.sql
@@ -1092,6 +1094,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM @Detalles)
         THROW 50009, N'Debe agregar al menos un producto al detalle del ingreso.', 1;
 
+    IF EXISTS (SELECT IdProducto FROM @Detalles GROUP BY IdProducto HAVING COUNT(*) > 1)
+        THROW 50011, N'No se permiten productos repetidos en un mismo documento.', 1;
+
     IF EXISTS (SELECT 1 FROM @Detalles WHERE Cantidad <= 0 OR MontoUnitario < 0)
         THROW 50011, N'Todos los ítems deben tener cantidad mayor a cero y monto unitario válido.', 1;
 
@@ -1132,6 +1137,18 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
+
+        IF EXISTS (
+            SELECT 1 FROM @Detalles d
+            LEFT JOIN dbo.Producto p WITH (UPDLOCK, HOLDLOCK) ON p.IdProducto = d.IdProducto
+            LEFT JOIN dbo.Inventario i WITH (UPDLOCK, HOLDLOCK) ON i.IdProducto = d.IdProducto
+            WHERE p.IdProducto IS NULL OR p.Estado = 0 OR i.IdInventario IS NULL
+        )
+            THROW 50012, N'Hay productos inexistentes, inactivos o sin inventario.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocumento WITH (UPDLOCK, HOLDLOCK)
+                       WHERE IdTipoDocumento = @IdTipoDocumento AND Estado = 1 AND AplicaIGV = @AplicaIGV)
+            THROW 50013, N'El tipo de documento cambió o dejó de estar activo. Revise los datos.', 1;
 
         INSERT INTO dbo.Documento (
             IdTipoDocumento, TipoOperacion, Serie, Numero, FechaEmision,
@@ -1213,6 +1230,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM @Detalles)
         THROW 50009, N'El carrito no contiene productos para procesar.', 1;
 
+    IF EXISTS (SELECT IdProducto FROM @Detalles GROUP BY IdProducto HAVING COUNT(*) > 1)
+        THROW 50011, N'No se permiten productos repetidos en un mismo documento.', 1;
+
     IF EXISTS (SELECT 1 FROM @Detalles WHERE Cantidad <= 0 OR MontoUnitario < 0)
         THROW 50011, N'Todos los productos del carrito deben tener cantidad mayor a cero y monto válido.', 1;
 
@@ -1245,6 +1265,18 @@ BEGIN
 
     BEGIN TRY
         BEGIN TRAN;
+
+        IF EXISTS (
+            SELECT 1 FROM @Detalles d
+            LEFT JOIN dbo.Producto p WITH (UPDLOCK, HOLDLOCK) ON p.IdProducto = d.IdProducto
+            LEFT JOIN dbo.Inventario i WITH (UPDLOCK, HOLDLOCK) ON i.IdProducto = d.IdProducto
+            WHERE p.IdProducto IS NULL OR p.Estado = 0 OR i.IdInventario IS NULL
+        )
+            THROW 50012, N'Hay productos inexistentes, inactivos o sin inventario.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.TipoDocumento WITH (UPDLOCK, HOLDLOCK)
+                       WHERE IdTipoDocumento = @IdTipoDocumento AND Estado = 1 AND AplicaIGV = @AplicaIGV)
+            THROW 50013, N'El tipo de documento cambió o dejó de estar activo. Revise los datos.', 1;
 
         -- Bloqueo de filas en Inventario y verificación atómica de stock disponible
         DECLARE @ProductoSinStock NVARCHAR(200);
@@ -1403,7 +1435,6 @@ GO
 PRINT N'04_StoredProcedures_Transacciones.sql ejecutado correctamente.';
 GO
 
-GO
 /* ============================================================================
    Proyecto: Sistema de Inventario de Productos Gamer (ASP.NET Core MVC .NET 10)
    Script:   05_StoredProcedures_Reportes.sql
@@ -1434,7 +1465,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     ;WITH InventarioFiltrado AS (
         SELECT
@@ -1470,7 +1503,7 @@ BEGIN
     WHERE (@EstadoStock = 'TODOS' OR EstadoStock = @EstadoStock)
     ORDER BY
         CASE WHEN EstadoStock = 'AGOTADO' THEN 0 WHEN EstadoStock = 'BAJO' THEN 1 ELSE 2 END,
-        NombreProducto
+        NombreProducto, IdProducto
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
 END
 GO
@@ -1493,7 +1526,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     SELECT
         d.IdDocumento,
@@ -1551,7 +1586,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     ;WITH Movimientos AS (
         SELECT
@@ -1604,7 +1641,7 @@ BEGIN
       AND (@TipoMovimiento = 'TODOS' OR TipoMovimiento = @TipoMovimiento)
       AND (@FechaInicio IS NULL OR FechaMovimiento >= CAST(@FechaInicio AS DATETIME2(0)))
       AND (@FechaFin IS NULL OR FechaMovimiento < DATEADD(DAY, 1, CAST(@FechaFin AS DATETIME2(0))))
-    ORDER BY FechaMovimiento DESC, IdMovimiento DESC
+    ORDER BY FechaMovimiento DESC, TipoMovimiento, IdMovimiento DESC
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
 END
 GO
@@ -1647,4 +1684,3 @@ GO
 
 PRINT N'05_StoredProcedures_Reportes.sql ejecutado correctamente.';
 GO
-
