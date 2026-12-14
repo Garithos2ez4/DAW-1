@@ -2,6 +2,8 @@ using GamerInventory.Web.Data;
 using GamerInventory.Web.Data.Repositories;
 using GamerInventory.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
         options.Cookie.HttpOnly = true;
+        options.Events.OnValidatePrincipal = async contexto =>
+        {
+            var repo = contexto.HttpContext.RequestServices.GetRequiredService<UsuarioRepository>();
+            var id = contexto.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var usuario = int.TryParse(id, out var uid) ? await repo.ObtenerPorIdAsync(uid) : null;
+            if (usuario == null || !usuario.Estado || usuario.NombreRol != contexto.Principal?.FindFirstValue(ClaimTypes.Role))
+            {
+                contexto.RejectPrincipal();
+                contexto.HttpContext.Session.Clear();
+                await contexto.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -49,6 +63,15 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/uploads/documentos", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next(context);
+});
 app.UseStaticFiles();
 
 app.UseRouting();

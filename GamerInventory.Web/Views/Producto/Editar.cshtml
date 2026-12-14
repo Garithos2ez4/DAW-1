@@ -1,0 +1,10 @@
+@model ProductoFormViewModel
+@{ ViewData["Title"] = "Editar producto"; }
+@section Styles { <link rel="stylesheet" href="~/css/almacen.css" asp-append-version="true" /> }
+<h1 class="h3 mb-3">Editar producto</h1>
+<div class="card shadow-sm border-0"><div class="card-body p-4">
+    <form asp-action="Editar" method="post" enctype="multipart/form-data">
+        <partial name="_Formulario" model="Model" />
+    </form>
+</div></div>
+@section Scripts { <script src="~/js/almacen.js" asp-append-version="true"></script> }

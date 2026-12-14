@@ -17,6 +17,8 @@ public class ReporteRepository
     public async Task<PaginadoViewModel<InventarioItem>> ObtenerInventarioPaginadoAsync(
         string? texto, int? idCategoria, string estadoStock, int pageNumber, int pageSize)
     {
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var resultado = new PaginadoViewModel<InventarioItem>
         {
             PageNumber = pageNumber,
@@ -59,6 +61,8 @@ public class ReporteRepository
             });
         }
 
+        if (resultado.Items.Count == 0 && pageNumber > 1)
+            return await ObtenerInventarioPaginadoAsync(texto, idCategoria, estadoStock, 1, pageSize);
         return resultado;
     }
 
@@ -66,6 +70,8 @@ public class ReporteRepository
         int? idTipoDocumento, string? tipoOperacion, DateTime? fechaInicio, DateTime? fechaFin, string? serieNumero,
         int pageNumber, int pageSize)
     {
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var resultado = new PaginadoViewModel<Documento>
         {
             PageNumber = pageNumber,
@@ -115,6 +121,8 @@ public class ReporteRepository
             });
         }
 
+        if (resultado.Items.Count == 0 && pageNumber > 1)
+            return await ObtenerDocumentosPaginadoAsync(idTipoDocumento, tipoOperacion, fechaInicio, fechaFin, serieNumero, 1, pageSize);
         return resultado;
     }
 
@@ -122,6 +130,8 @@ public class ReporteRepository
         int? idProducto, string tipoMovimiento, DateTime? fechaInicio, DateTime? fechaFin,
         int pageNumber, int pageSize)
     {
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var resultado = new PaginadoViewModel<KardexMovimiento>
         {
             PageNumber = pageNumber,
@@ -166,6 +176,8 @@ public class ReporteRepository
             });
         }
 
+        if (resultado.Items.Count == 0 && pageNumber > 1)
+            return await ObtenerKardexPaginadoAsync(idProducto, tipoMovimiento, fechaInicio, fechaFin, 1, pageSize);
         return resultado;
     }
 

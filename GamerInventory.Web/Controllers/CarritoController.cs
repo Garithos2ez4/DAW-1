@@ -104,7 +104,6 @@ public class CarritoController : Controller
         {
             existente.Cantidad = (int)nuevaCantidad;
             existente.StockDisponible = producto.StockActual;
-            existente.MontoUnitario = producto.PrecioVenta;
         }
 
         GuardarCarrito(carrito);
@@ -218,6 +217,18 @@ public class CarritoController : Controller
                 ModelState.AddModelError(nameof(model.IdTipoDocumento), "Seleccione un tipo de documento activo.");
         }
 
+        foreach (var item in carrito)
+        {
+            var producto = await _productoRepo.ObtenerPorIdAsync(item.IdProducto);
+            if (producto == null || !producto.Estado || producto.StockActual < item.Cantidad)
+            {
+                ModelState.AddModelError(string.Empty, $"'{item.NombreProducto}' ya no tiene la disponibilidad solicitada. Actualice el carrito.");
+                continue;
+            }
+            item.StockDisponible = producto.StockActual;
+        }
+        GuardarCarrito(carrito);
+
         if (!ModelState.IsValid)
         {
             model.Items = carrito;
@@ -228,9 +239,9 @@ public class CarritoController : Controller
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idUsuario) || idUsuario <= 0)
             return Forbid();
 
+        string? rutaArchivo = null;
         try
         {
-            string? rutaArchivo = null;
             string? nombreArchivo = null;
             if (model.ArchivoComprobante is { Length: > 0 })
             {
@@ -263,6 +274,8 @@ public class CarritoController : Controller
         }
         catch (Exception ex) when (ex is SqlException || ex is InvalidOperationException)
         {
+            if (ex is SqlException sql && (sql.Number >= 50000 || sql.Number is 2601 or 2627 or 547 or 8115 or 1205))
+                _archivoService.IntentarEliminar(rutaArchivo);
             ModelState.AddModelError(string.Empty, ex.Message);
             model.Items = carrito;
             model.TiposDocumento = await _catalogoRepo.ListarTiposDocumentoAsync(true);

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using GamerInventory.Web.Models.Entities;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace GamerInventory.Web.Models.ViewModels;
 
@@ -14,6 +15,7 @@ public class DetalleLineaInput
 public class IngresoRegistroViewModel
 {
     [Required(ErrorMessage = "Seleccione el tipo de documento.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccione un tipo de documento válido.")]
     [Display(Name = "Tipo de Documento")]
     public int IdTipoDocumento { get; set; }
 
@@ -49,8 +51,11 @@ public class IngresoRegistroViewModel
     public IFormFile? ArchivoComprobante { get; set; }
 
     [Required(ErrorMessage = "Debe agregar al menos un producto al detalle.")]
+    [StringLength(30000, ErrorMessage = "El detalle excede el tamaño permitido.")]
     public string DetallesJson { get; set; } = "[]";
 
+    [BindNever]
     public List<TipoDocumento> TiposDocumento { get; set; } = [];
+    [BindNever]
     public List<Producto> ProductosDisponibles { get; set; } = [];
 }

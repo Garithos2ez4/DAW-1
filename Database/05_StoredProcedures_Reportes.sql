@@ -28,7 +28,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     ;WITH InventarioFiltrado AS (
         SELECT
@@ -64,7 +66,7 @@ BEGIN
     WHERE (@EstadoStock = 'TODOS' OR EstadoStock = @EstadoStock)
     ORDER BY
         CASE WHEN EstadoStock = 'AGOTADO' THEN 0 WHEN EstadoStock = 'BAJO' THEN 1 ELSE 2 END,
-        NombreProducto
+        NombreProducto, IdProducto
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
 END
 GO
@@ -87,7 +89,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     SELECT
         d.IdDocumento,
@@ -145,7 +149,9 @@ BEGIN
     IF @PageNumber < 1 SET @PageNumber = 1;
     IF @PageSize < 1 SET @PageSize = 10;
 
-    DECLARE @Offset INT = (@PageNumber - 1) * @PageSize;
+    IF @PageNumber > 1000000 SET @PageNumber = 1000000;
+    IF @PageSize > 100 SET @PageSize = 100;
+    DECLARE @Offset BIGINT = (CAST(@PageNumber AS BIGINT) - 1) * @PageSize;
 
     ;WITH Movimientos AS (
         SELECT
@@ -198,7 +204,7 @@ BEGIN
       AND (@TipoMovimiento = 'TODOS' OR TipoMovimiento = @TipoMovimiento)
       AND (@FechaInicio IS NULL OR FechaMovimiento >= CAST(@FechaInicio AS DATETIME2(0)))
       AND (@FechaFin IS NULL OR FechaMovimiento < DATEADD(DAY, 1, CAST(@FechaFin AS DATETIME2(0))))
-    ORDER BY FechaMovimiento DESC, IdMovimiento DESC
+    ORDER BY FechaMovimiento DESC, TipoMovimiento, IdMovimiento DESC
     OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
 END
 GO

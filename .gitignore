@@ -8,8 +8,8 @@ obj/
 *.cache
 .DS_Store
 
-# Exclusiones solicitadas (solo subir Backend + SQL)
-README.md
-**/README*.md
 Documentacion/
 Database/Backup/
+
+**/App_Data/
+**/wwwroot/uploads/

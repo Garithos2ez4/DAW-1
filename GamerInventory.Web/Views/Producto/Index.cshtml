@@ -1,0 +1,49 @@
+@model List<Producto>
+@{
+    ViewData["Title"] = "Productos";
+    var categorias = (IEnumerable<Categoria>)ViewBag.Categorias;
+    int? categoria = ViewBag.IdCategoria;
+    bool? activos = ViewBag.SoloActivos;
+}
+@section Styles { <link rel="stylesheet" href="~/css/panel-gestion.css" asp-append-version="true" /> }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h3 mb-1">Productos</h1><p class="text-muted mb-0">Administra el catálogo, precios y disponibilidad comercial.</p></div>
+    <a asp-action="Crear" class="btn btn-primary">Nuevo producto</a>
+</div>
+@if (TempData["Success"] is string mensaje) { <div class="alert alert-success" role="alert">@mensaje</div> }
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4"><label for="texto" class="form-label">Buscar</label><input id="texto" name="texto" value="@ViewBag.Texto" class="form-control" placeholder="SKU, nombre o marca" maxlength="150" /></div>
+        <div class="col-md-3"><label for="idCategoria" class="form-label">Categoría</label><select id="idCategoria" name="idCategoria" class="form-select"><option value="">Todas</option>@foreach (var c in categorias) { <option value="@c.IdCategoria" selected="@(categoria == c.IdCategoria)">@c.Nombre</option> }</select></div>
+        <div class="col-md-3"><label for="soloActivos" class="form-label">Estado</label><select id="soloActivos" name="soloActivos" class="form-select"><option value="">Todos</option><option value="true" selected="@(activos == true)">Activos</option><option value="false" selected="@(activos == false)">Inactivos</option></select></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary" type="submit">Buscar</button><a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a></div>
+    </div>
+</form>
+<div id="alertaEstado" class="alert d-none" role="status" aria-live="polite"></div>
+<div class="card shadow-sm border-0" data-gestion-tabla data-url-estado="@Url.Action("CambiarEstado")" data-url-eliminar="@Url.Action("Eliminar")">
+    @Html.AntiForgeryToken()
+    <div class="card-header bg-white fw-semibold" data-total-productos>Productos (@Model.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion">
+            <thead class="table-light"><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th class="text-end">Precio (S/)</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                <tr data-fila-id="@p.IdProducto"><td>@p.SKU</td><td><strong>@p.Nombre</strong><br /><small class="text-muted">@p.Marca</small></td><td>@p.NombreCategoria</td><td class="text-end">@p.PrecioVenta.ToString("N2")</td><td>@p.StockActual</td>
+                    <td><span data-badge-estado class="badge @(p.Estado ? "bg-success" : "bg-danger")">@(p.Estado ? "Activo" : "Inactivo")</span></td>
+                    <td><div class="d-flex flex-wrap gap-1">
+                        <a asp-action="Detalle" asp-route-id="@p.IdProducto" class="btn btn-sm btn-outline-secondary">Detalle</a>
+                        <a asp-action="Editar" asp-route-id="@p.IdProducto" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <button type="button" data-btn-estado data-id="@p.IdProducto" data-estado-actual="@(p.Estado ? "true" : "false")" class="btn btn-sm @(p.Estado ? "btn-outline-danger" : "btn-outline-success")">@(p.Estado ? "Desactivar" : "Activar")</button>
+                        <button type="button" data-eliminar-producto data-id="@p.IdProducto" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                    </div></td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Count == 0) { <div class="card-body text-muted text-center">No se encontraron productos.</div> }
+</div>
+@section Scripts {
+    <script src="~/js/gestion-estado.js" asp-append-version="true"></script>
+    <script src="~/js/almacen.js" asp-append-version="true"></script>
+}

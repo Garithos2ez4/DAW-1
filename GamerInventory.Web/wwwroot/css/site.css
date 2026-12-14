@@ -1,0 +1,3 @@
+header nav a:focus-visible, main a:focus-visible, main button:focus-visible { outline: 2px solid #0d6efd; outline-offset: 3px; }
+.table th { white-space: nowrap; }
+@media print { header, footer, .no-print { display: none !important; } main.container { max-width: 100%; padding: 0 !important; } }
