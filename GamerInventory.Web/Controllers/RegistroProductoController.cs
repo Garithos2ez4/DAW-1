@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
 using GamerInventory.Web.Data.Repositories;
+using GamerInventory.Web.Hubs;
 using GamerInventory.Web.Models.ViewModels;
 using GamerInventory.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
 
 namespace GamerInventory.Web.Controllers;
@@ -16,17 +18,20 @@ public class RegistroProductoController : Controller
     private readonly ProductoRepository _productoRepo;
     private readonly DocumentoTransaccionRepository _transaccionRepo;
     private readonly IArchivoService _archivoService;
+    private readonly IHubContext<NotificacionesHub> _hubNotificaciones;
 
     public RegistroProductoController(
         CatalogoRepository catalogoRepo,
         ProductoRepository productoRepo,
         DocumentoTransaccionRepository transaccionRepo,
-        IArchivoService archivoService)
+        IArchivoService archivoService,
+        IHubContext<NotificacionesHub> hubNotificaciones)
     {
         _catalogoRepo = catalogoRepo;
         _productoRepo = productoRepo;
         _transaccionRepo = transaccionRepo;
         _archivoService = archivoService;
+        _hubNotificaciones = hubNotificaciones;
     }
 
     [HttpGet]
@@ -98,6 +103,22 @@ public class RegistroProductoController : Controller
                 model.Observacion,
                 idUsuario,
                 detalles!);
+
+            try
+            {
+                var cantidadTotal = detalles!.Sum(x => x.Cantidad);
+                await _hubNotificaciones.Clients.Group("panel").SendAsync("RecibirMovimiento", new
+                {
+                    tipo = "INGRESO",
+                    idDocumento,
+                    comprobante = $"{model.Serie}-{model.Numero}",
+                    detalle = $"Nuevo ingreso de {model.RazonSocial} ({cantidadTotal} unidad(es)).",
+                    hora = DateTime.Now.ToString("HH:mm:ss")
+                });
+            }
+            catch
+            {
+            }
 
             TempData["Success"] = "Ingreso de mercadería y comprobante registrados transaccionalmente.";
             return RedirectToAction("Detalle", "Documento", new { id = idDocumento });

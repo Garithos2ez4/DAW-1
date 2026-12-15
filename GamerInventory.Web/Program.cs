@@ -1,5 +1,6 @@
 using GamerInventory.Web.Data;
 using GamerInventory.Web.Data.Repositories;
+using GamerInventory.Web.Hubs;
 using GamerInventory.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
@@ -8,6 +9,7 @@ using System.Security.Claims;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -79,6 +81,8 @@ app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapHub<NotificacionesHub>("/hubs/notificaciones");
 
 app.MapControllerRoute(
     name: "default",

@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text.Json;
 using GamerInventory.Web.Data.Repositories;
+using GamerInventory.Web.Hubs;
 using GamerInventory.Web.Models.ViewModels;
 using GamerInventory.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Data.SqlClient;
 
 namespace GamerInventory.Web.Controllers;
@@ -18,17 +20,20 @@ public class CarritoController : Controller
     private readonly CatalogoRepository _catalogoRepo;
     private readonly DocumentoTransaccionRepository _transaccionRepo;
     private readonly IArchivoService _archivoService;
+    private readonly IHubContext<NotificacionesHub> _hubNotificaciones;
 
     public CarritoController(
         ProductoRepository productoRepo,
         CatalogoRepository catalogoRepo,
         DocumentoTransaccionRepository transaccionRepo,
-        IArchivoService archivoService)
+        IArchivoService archivoService,
+        IHubContext<NotificacionesHub> hubNotificaciones)
     {
         _productoRepo = productoRepo;
         _catalogoRepo = catalogoRepo;
         _transaccionRepo = transaccionRepo;
         _archivoService = archivoService;
+        _hubNotificaciones = hubNotificaciones;
     }
 
     [HttpGet]
@@ -269,6 +274,23 @@ public class CarritoController : Controller
                 detalles);
 
             HttpContext.Session.Remove(SessionKey);
+
+            try
+            {
+                var cantidadTotal = carrito.Sum(x => x.Cantidad);
+                await _hubNotificaciones.Clients.Group("panel").SendAsync("RecibirMovimiento", new
+                {
+                    tipo = "EGRESO",
+                    idDocumento,
+                    comprobante = $"{model.Serie}-{model.Numero}",
+                    detalle = $"Nueva venta registrada para {model.RazonSocial} ({cantidadTotal} unidad(es)).",
+                    hora = DateTime.Now.ToString("HH:mm:ss")
+                });
+            }
+            catch
+            {
+            }
+
             TempData["Success"] = "Operación confirmada exitosamente. Se descontó el inventario mediante transacción.";
             return RedirectToAction("Detalle", "Documento", new { id = idDocumento });
         }

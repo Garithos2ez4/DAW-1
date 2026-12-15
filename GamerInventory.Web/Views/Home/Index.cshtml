@@ -20,6 +20,19 @@
     }
 </div>
 
+<div id="cajaNotificaciones" class="alert alert-info d-none shadow-sm mb-4" role="status" aria-live="polite">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong id="tituloNotificacion">Movimiento en vivo</strong>
+            <span id="textoNotificacion" class="ms-2"></span>
+        </div>
+        <div class="d-flex gap-2">
+            <a id="enlaceNotificacion" class="btn btn-sm btn-outline-primary" href="#">Ver comprobante</a>
+            <button type="button" id="btnRecargarPanel" class="btn btn-sm btn-primary">Actualizar datos</button>
+        </div>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-lg-3">
         <div class="card border-0 shadow-sm h-100">
@@ -147,3 +160,8 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/panel-notificaciones.js" asp-append-version="true"></script>
+}
