@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="GamerInventory.Web/GamerInventory.Web.csproj" />
+  <Project Path="GamerInventory.WebAPI/GamerInventory.WebAPI.csproj" />
 </Solution>
